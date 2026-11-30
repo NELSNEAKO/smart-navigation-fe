@@ -90,6 +90,7 @@ watch(
     <div class="relative h-[45dvh] shrink-0">
       <MapCanvas
         :buildings="map.buildings"
+        visitor
         :extra-points="map.nodes"
         :user-pos="map.gps"
         :start-point="map.start && map.start.source !== 'gps' ? map.start.point : null"

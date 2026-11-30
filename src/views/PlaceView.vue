@@ -1,6 +1,7 @@
 <script setup>
 // Destination card: what the building is, how far, what's inside, and a big Start button.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { rememberPlace } from '../lib/recent'
 import { useRoute, useRouter } from 'vue-router'
 import { useMapStore } from '../stores/map'
 import { categoryById } from '../lib/categories'
@@ -22,6 +23,12 @@ const building = computed(() => map.buildingById.get(route.params.buildingId))
 const category = computed(() => categoryById[building.value?.category])
 const roomId = computed(() => route.query.room || null)
 const roomInfo = computed(() => (roomId.value ? map.findRoom(roomId.value) : null))
+// Remember this place for the home screen's Recent row (on this phone only).
+watch(
+  () => building.value?.id && [building.value.id, roomInfo.value?.room.id || null],
+  (v) => v && rememberPlace(v[0], v[1]),
+  { immediate: true },
+)
 const trip = computed(() => {
   if (!building.value || map.status !== 'ready') return null
   const r = map.routeTo(building.value.id)

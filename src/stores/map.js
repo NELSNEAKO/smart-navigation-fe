@@ -216,8 +216,9 @@ export const useMapStore = defineStore('map', () => {
   /** Building the visitor is closest to. Building level only, never indoors. */
   const nearestBuilding = computed(() => {
     const point = start.value?.point
-    if (!point || !buildings.value.length) return null
-    return nearest(buildings.value, point)
+    const list = places.value.length ? places.value : buildings.value
+    if (!point || !list.length) return null
+    return nearest(list, point)
   })
 
   // More than 1 km from every building: probably not on campus.
@@ -337,9 +338,21 @@ export const useMapStore = defineStore('map', () => {
   }
 
   // ---- Search (plain text match, in the browser) ----
+  // Buildings visitors see in lists and search. Hidden ones (e.g. houses traced from OpenStreetMap)
+  // still draw on the map for context, but aren't listed or labelled.
+  const places = computed(() => buildings.value.filter((b) => !b.hidden))
+
+  // Everyday words people type for each room type (PH campuses say "CR" for the restroom).
+  const ROOM_WORDS = {
+    restroom: 'restroom cr comfort room toilet washroom bathroom',
+    lab: 'lab laboratory',
+    office: 'office',
+    classroom: 'classroom room',
+  }
+
   const searchIndex = computed(() => {
     const items = []
-    for (const b of buildings.value) {
+    for (const b of places.value) {
       items.push({
         kind: 'building',
         id: b.id,
@@ -356,9 +369,10 @@ export const useMapStore = defineStore('map', () => {
             id: r.id,
             buildingId: b.id,
             title: r.name,
-            subtitle: `${b.name} · ${f.label}`,
+            subtitle: `${f.label} · ${b.name}`,
             type: r.type,
-            haystack: `${r.name} ${r.type} ${r.notes || ''} ${b.name} ${f.label}`.toLowerCase(),
+            photoId: r.photoIds?.[0] || null,
+            haystack: `${r.name} ${ROOM_WORDS[r.type] || r.type} ${r.notes || ''} ${r.description || ''} ${b.name} ${f.label}`.toLowerCase(),
           })
         }
       }
@@ -392,7 +406,7 @@ export const useMapStore = defineStore('map', () => {
   }
 
   return {
-    buildings, nodes, edges, campus, features, events, status, error, load,
+    buildings, places, nodes, edges, campus, features, events, status, error, load,
     nodeById, buildingById,
     fromCode, setFromCode, manualStart, setManualStart, useLiveGps,
     gps, gpsError, gpsErrorCode, locationPermission, startGps, initLocation, requestFix, locationAsk, askLocation,

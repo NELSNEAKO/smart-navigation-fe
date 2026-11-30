@@ -7,6 +7,7 @@ import { coverOf, photosOf } from '../lib/photos'
 import AppIcon from '../components/ui/AppIcon.vue'
 import LoadState from '../components/LoadState.vue'
 import RoomSheet from '../components/RoomSheet.vue'
+import PhotoGallery from '../components/PhotoGallery.vue'
 
 const map = useMapStore()
 const route = useRoute()
@@ -17,6 +18,14 @@ const roomInfo = computed(() => (targetRoomId.value ? map.findRoom(targetRoomId.
 const typeLabel = { classroom: 'Classroom', office: 'Office', restroom: 'Restroom', lab: 'Laboratory' }
 
 const openRoom = ref(null)
+
+// Photos that help with the last few metres: the room's own, else its floor (plan, hallway).
+const roomPhotos = computed(() => {
+  if (!roomInfo.value) return []
+  const own = photosOf(roomInfo.value.room)
+  return own.length ? own : photosOf(roomInfo.value.floor)
+})
+const roomPhotoAlt = computed(() => (roomInfo.value?.room.photoIds?.length ? roomInfo.value.room.name : `${roomInfo.value?.floor.label}, ${building.value?.name}`))
 </script>
 
 <template>
@@ -34,22 +43,28 @@ const openRoom = ref(null)
           </div>
         </div>
 
-        <!-- The room they were going to: the last step -->
-        <button
-          v-if="roomInfo"
-          type="button"
-          class="mt-4 flex w-full items-center gap-3 rounded-xl bg-warning-50 p-3 text-left ring-1 ring-warning-600/20 active:bg-warning-50/70"
-          @click="openRoom = roomInfo"
-        >
-          <AppIcon name="door" :size="22" class="shrink-0 text-warning-600" />
-          <span class="min-w-0 flex-1 text-sm">
-            <b class="font-semibold">{{ roomInfo.room.name }}</b> is on the <b class="font-semibold">{{ roomInfo.floor.label }}</b>.
-            <span v-if="roomInfo.room.notes" class="block text-ink-soft">{{ roomInfo.room.notes }}</span>
-          </span>
-          <AppIcon name="chevron-right" :size="18" class="shrink-0 text-ink-muted" />
-        </button>
+        <!-- The room they were going to: the last step, with everything that helps find it -->
+        <div v-if="roomInfo" class="mt-4 rounded-xl bg-warning-50 p-4 ring-1 ring-warning-600/20">
+          <p class="flex items-start gap-2.5">
+            <AppIcon name="door" :size="22" class="mt-0.5 shrink-0 text-warning-600" />
+            <span>
+              <span class="block text-xs font-medium text-ink-soft">Your room</span>
+              <span class="block text-lg leading-snug font-semibold">{{ roomInfo.room.name }} · {{ roomInfo.floor.label }}</span>
+            </span>
+          </p>
+          <p v-if="roomInfo.room.notes" class="mt-3 flex gap-2 text-sm">
+            <AppIcon name="route" :size="16" class="mt-0.5 shrink-0 text-ink-muted" />
+            <span><b class="font-semibold">How to find it:</b> {{ roomInfo.room.notes }}</span>
+          </p>
+          <p v-if="roomInfo.room.description" class="mt-2 text-sm text-ink-soft">{{ roomInfo.room.description }}</p>
+          <PhotoGallery v-if="roomPhotos.length" :photos="roomPhotos" :alt="roomPhotoAlt" height-class="h-44" rounded class="mt-3" />
+          <p v-if="!roomInfo.room.notes && !roomPhotos.length" class="mt-2 text-sm text-ink-soft">Go to the {{ roomInfo.floor.label }} and look for the sign, or ask at the entrance.</p>
+          <button type="button" class="mt-3 text-sm font-semibold text-primary-600" @click="openRoom = roomInfo">All room details</button>
+        </div>
 
-        <img v-if="coverOf(building)" :src="coverOf(building)" :alt="building.name" class="mt-4 h-40 w-full rounded-xl object-cover" />
+        <template v-else>
+          <img v-if="coverOf(building)" :src="coverOf(building)" :alt="building.name" class="mt-4 h-40 w-full rounded-xl object-cover" />
+        </template>
         <p v-if="building.description" class="mt-3 text-ink-soft">{{ building.description }}</p>
       </section>
 

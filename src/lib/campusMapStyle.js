@@ -41,7 +41,7 @@ export function campusMapStyle({ campus, buildings, features, edges, nodeById },
       ),
     },
     buildings: { type: 'geojson', data: fc(shaped.map((b) => ({ type: 'Feature', properties: { name: b.name, active: b.id === activeBuildingId }, geometry: { type: 'Polygon', coordinates: [ring(b.shape.points)] } }))) },
-    labels: { type: 'geojson', data: fc(shaped.map((b) => ({ type: 'Feature', properties: { name: b.name, active: b.id === activeBuildingId }, geometry: { type: 'Point', coordinates: [centroid(b.shape.points).lng, centroid(b.shape.points).lat] } }))) },
+    labels: { type: 'geojson', data: fc(shaped.filter((b) => !b.hidden || b.id === activeBuildingId).map((b) => ({ type: 'Feature', properties: { name: b.name, active: b.id === activeBuildingId }, geometry: { type: 'Point', coordinates: [centroid(b.shape.points).lng, centroid(b.shape.points).lat] } }))) },
   }
 
   const lat = campus.lat

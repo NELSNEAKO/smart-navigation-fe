@@ -39,6 +39,7 @@ function formatWhen(iso) {
   <main class="relative h-dvh w-full overflow-hidden">
     <MapCanvas
       :buildings="map.buildings"
+      visitor
       :extra-points="map.nodes"
       :user-pos="map.gps"
       :start-point="map.start && map.start.source !== 'gps' ? map.start.point : null"

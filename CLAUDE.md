@@ -71,6 +71,11 @@ vercel.json         /api rewrite to Render + SPA fallback
 - Bottom sheets use `composables/useDialogFocus.js`: focus moves in on open, Tab stays inside, Esc closes, focus returns to the opener.
 - Animations that only decorate use `motion-safe:` / `motion-reduce:`.
 - Every Start navigation (PlaceView, RouteView, MapView card) goes through `map.askLocation()`.
+- **Search:** rooms are grouped under Places / Rooms with floor + building; everyday words match room types (`ROOM_WORDS` in the store: "CR", "comfort room", "lab"…).
+- **Recent:** `lib/recent.js` keeps the last 5 opened places/rooms in localStorage (this phone only), recorded on PlaceView; shown on Home with Clear.
+- **Arrival:** with a target room, the top card shows the room, floor, How to find it, description and photos (room photos, else the floor's).
+- **Hidden buildings:** `building.hidden` (admin: Show to visitors switch; Overview card hides all "Building N" in one go). Store `places` = visible buildings, used for search, categories, popular, recent and "you're near". `MapCanvas visitor` draws hidden ones as plain outlines (no label, not tappable); the navigation style skips their labels. Health checks ignore hidden buildings.
+- **Offline:** `components/OfflineBanner.vue` (App.vue) shows a top pill while offline (visitor: saved map; admin: changes won't save) and "Back online" + data refresh on reconnect.
 
 ## Key behaviour
 - The client loads `GET /api/map` once. Search (text match), nearest building and Dijkstra all run in the browser.

@@ -1,5 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { admin } from '../../lib/api'
+import { toast, confirmAction } from '../../lib/feedback'
 import { useRouter } from 'vue-router'
 import { useMapStore } from '../../stores/map'
 import { campusHealth } from '../../lib/campusHealth'
@@ -13,6 +15,34 @@ const router = useRouter()
 const health = computed(() => campusHealth(campus))
 const qrPoints = computed(() => campus.nodes.filter((n) => n.code))
 const entrances = computed(() => campus.nodes.filter((n) => n.buildingId))
+
+// Buildings still called "Building 12" (traced from OpenStreetMap) that visitors can see.
+const unnamed = computed(() => campus.buildings.filter((b) => !b.hidden && /^Building \d+$/.test(b.name)))
+const hiding = ref(false)
+async function hideUnnamed() {
+  const list = unnamed.value
+  const ok = await confirmAction({
+    title: `Hide ${list.length} unnamed building${list.length === 1 ? '' : 's'} from visitors?`,
+    message: 'They stay on the map as plain outlines, but won’t appear in search, lists or labels. You can show any of them again in Buildings.',
+    confirmLabel: 'Hide from visitors',
+    danger: false,
+  })
+  if (!ok) return
+  hiding.value = true
+  let done = 0
+  try {
+    for (const b of list) {
+      await admin.update('buildings', b.id, { hidden: true })
+      done++
+    }
+    toast(`${done} building${done === 1 ? '' : 's'} hidden from visitors`)
+  } catch (e) {
+    toast.error(`Stopped after ${done}: ${e.message}`)
+  } finally {
+    hiding.value = false
+    await campus.load(true)
+  }
+}
 
 const stats = computed(() => [
   { label: 'Buildings', value: campus.buildings.length, icon: 'building', to: '/admin/buildings' },
@@ -47,7 +77,7 @@ const steps = computed(() => [
   {
     title: 'Mark building entrances',
     text: 'Place a point at each door and link it to its building.',
-    done: campus.buildings.length > 0 && campus.buildings.every((b) => health.value.perBuilding.get(b.id)?.entrances > 0),
+    done: campus.places.length > 0 && campus.places.every((b) => health.value.perBuilding.get(b.id)?.entrances > 0),
     to: '/admin/nodes',
     action: 'Open paths map',
   },
@@ -107,6 +137,21 @@ function openIssue(issue) {
         <p class="mt-2 text-3xl font-semibold tabular-nums text-ink">{{ s.value }}</p>
       </RouterLink>
     </div>
+
+    <!-- Unnamed buildings visitors can see -->
+    <section v-if="unnamed.length" class="mt-6 flex flex-wrap items-start gap-4 rounded-xl border border-warning-600/30 bg-warning-50 p-4 sm:flex-nowrap sm:p-5">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-warning-600 ring-1 ring-warning-600/20"><AppIcon name="eye" :size="20" /></span>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-semibold">{{ unnamed.length }} building{{ unnamed.length === 1 ? ' has' : 's have' }} no real name</h2>
+        <p class="mt-0.5 text-sm text-ink-soft">
+          Visitors see names like “{{ unnamed[0].name }}” in search and on the map. Rename the campus buildings, and hide the rest (houses, shops) so search stays clean.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <UiButton size="sm" icon="eye" :loading="hiding" @click="hideUnnamed">Hide all {{ unnamed.length }} from visitors</UiButton>
+          <RouterLink to="/admin/buildings"><UiButton size="sm" variant="secondary" icon="pencil">Rename in Buildings</UiButton></RouterLink>
+        </div>
+      </div>
+    </section>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-5">
       <!-- Setup guide -->

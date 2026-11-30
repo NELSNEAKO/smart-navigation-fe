@@ -33,7 +33,7 @@ const errors = ref({})
 const saving = ref(false)
 
 function blank() {
-  return { name: '', description: '', category: '', photoIds: [], location: null }
+  return { name: '', description: '', category: '', photoIds: [], location: null, visible: true }
 }
 
 const health = computed(() => campusHealth(campus))
@@ -44,6 +44,7 @@ const filtered = computed(() => {
 })
 
 function status(b) {
+  if (b.hidden) return { tone: 'neutral', label: 'Hidden' } // not shown to visitors
   const s = health.value.perBuilding.get(b.id)
   const issue = health.value.issues.find((i) => i.buildingId === b.id)
   if (issue?.fix === 'Move pin') return { tone: 'danger', label: 'Check location' }
@@ -62,7 +63,7 @@ function openNew() {
 function openEdit(b, startTab = 'details') {
   editingId.value = b.id
   tab.value = startTab
-  form.value = { name: b.name, description: b.description || '', category: b.category || '', photoIds: [...(b.photoIds || [])], location: { lat: b.lat, lng: b.lng } }
+  form.value = { name: b.name, description: b.description || '', category: b.category || '', photoIds: [...(b.photoIds || [])], location: { lat: b.lat, lng: b.lng }, visible: !b.hidden }
   errors.value = {}
 }
 
@@ -96,6 +97,7 @@ async function save() {
     name: form.value.name,
     description: form.value.description,
     photoIds: form.value.photoIds,
+    hidden: !form.value.visible,
     category: form.value.category || null,
     lat: form.value.location.lat,
     lng: form.value.location.lng,
@@ -191,7 +193,7 @@ async function remove(b) {
                   <img v-if="coverOf(b)" :src="coverOf(b)" alt="" class="h-9 w-9 rounded-lg object-cover" loading="lazy" />
                   <span v-else class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-50 text-primary-600"><AppIcon name="building" :size="18" /></span>
                   <div class="min-w-0">
-                    <p class="truncate font-medium text-ink">{{ b.name }}</p>
+                    <p class="flex items-center gap-2 font-medium text-ink"><span class="truncate">{{ b.name }}</span></p>
                     <p v-if="b.description" class="max-w-xs truncate text-xs text-ink-muted">{{ b.description }}</p>
                   </div>
                 </div>
@@ -227,7 +229,7 @@ async function remove(b) {
               <img v-if="coverOf(b)" :src="coverOf(b)" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy" />
               <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600"><AppIcon name="building" :size="20" /></span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium text-ink">{{ b.name }}</span>
+                <span class="flex items-center gap-2 font-medium text-ink"><span class="truncate">{{ b.name }}</span></span>
                 <span class="block text-xs text-ink-muted">{{ health.perBuilding.get(b.id)?.floors ?? 0 }} floors · {{ health.perBuilding.get(b.id)?.rooms ?? 0 }} rooms</span>
               </span>
               <UiBadge :tone="status(b).tone">{{ status(b).label }}</UiBadge>
@@ -264,6 +266,13 @@ async function remove(b) {
         <UiField v-model="form.description" as="textarea" label="Description" rows="3" maxlength="2000" placeholder="What's inside, which offices are here, opening hours…" hint="Shown to visitors on the building's page." />
         <UiField v-model="form.category" as="select" label="Category" :options="categoryOptions" hint="Visitors can browse buildings by category on the home screen." />
         <PhotosEditor v-model="form.photoIds" label="Photos" />
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+          <input v-model="form.visible" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-primary-600" />
+          <span>
+            <span class="block text-sm font-medium text-ink">Show to visitors</span>
+            <span class="block text-sm text-ink-muted">Turn off for houses, shops and other buildings that aren't part of the campus. They stay on the map as plain outlines but don't appear in search or lists.</span>
+          </span>
+        </label>
         <div>
           <p class="mb-1.5 text-sm font-medium text-ink-soft">Location <span class="text-danger-600">*</span></p>
           <LocationPicker v-model="form.location" :exclude-id="current?.id" />

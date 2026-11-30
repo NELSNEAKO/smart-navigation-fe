@@ -4,13 +4,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMapStore } from '../stores/map'
-import { getPopular, logSearch } from '../lib/api'
+import { getPopular, logSearch, photoSrc } from '../lib/api'
 import { CATEGORIES, categoryById } from '../lib/categories'
 import { distanceBetween, formatDistance } from '../lib/geo'
 import AppIcon from '../components/ui/AppIcon.vue'
 import StartStatus from '../components/StartStatus.vue'
 import CardSlider from '../components/CardSlider.vue'
 import { coverOf } from '../lib/photos'
+import { recentPlaces, clearRecent } from '../lib/recent'
 
 const map = useMapStore()
 const router = useRouter()
@@ -30,22 +31,40 @@ const greeting = computed(() => {
 })
 
 const results = computed(() => map.search(query.value))
+const resultGroups = computed(() =>
+  [
+    { key: 'building', title: 'Places', items: results.value.filter((r) => r.kind === 'building') },
+    { key: 'room', title: 'Rooms', items: results.value.filter((r) => r.kind === 'room') },
+  ].filter((g) => g.items.length),
+)
 const typeLabel = { classroom: 'Classroom', office: 'Office', restroom: 'Restroom', lab: 'Laboratory' }
 
 // Only show categories that have at least one building.
 const usedCategories = computed(() =>
-  CATEGORIES.map((c) => ({ ...c, count: map.buildings.filter((b) => b.category === c.id).length })).filter((c) => c.count > 0),
+  CATEGORIES.map((c) => ({ ...c, count: map.places.filter((b) => b.category === c.id).length })).filter((c) => c.count > 0),
 )
-const categoryBuildings = computed(() => (activeCategory.value ? map.buildings.filter((b) => b.category === activeCategory.value.id) : []))
+const categoryBuildings = computed(() => (activeCategory.value ? map.places.filter((b) => b.category === activeCategory.value.id) : []))
 
 // Popular = most searched first, then other buildings so the slider has something to slide.
 const popularBuildings = computed(() => {
-  const fromLogs = popular.value.map((p) => map.buildingById.get(p.buildingId)).filter(Boolean)
-  const rest = map.buildings.filter((b) => !fromLogs.includes(b))
+  const fromLogs = popular.value.map((p) => map.buildingById.get(p.buildingId)).filter((b) => b && !b.hidden)
+  const rest = map.places.filter((b) => !fromLogs.includes(b))
   return [...fromLogs, ...rest].slice(0, 8)
 })
 
 const events = computed(() => map.events.slice(0, 3))
+
+// Places opened before on this phone (skips ones that were removed or hidden since).
+const recent = computed(() =>
+  recentPlaces.value
+    .map((r) => {
+      const b = map.buildingById.get(r.buildingId)
+      if (!b || b.hidden) return null
+      const room = r.roomId ? map.findRoom(r.roomId) : null
+      return { key: r.buildingId + (r.roomId || ''), building: b, room: room?.room || null, floor: room?.floor || null }
+    })
+    .filter(Boolean),
+)
 
 function distanceTo(b) {
   const p = map.start?.point
@@ -142,12 +161,17 @@ function eventWhen(ev) {
         <h2 class="mb-2 px-1 text-sm font-medium text-ink-muted">{{ results.length }} result{{ results.length === 1 ? '' : 's' }}</h2>
         <div v-if="!results.length" class="rounded-2xl bg-surface p-6 text-center ring-1 ring-line">
           <p class="font-medium">Nothing matches “{{ query }}”</p>
-          <p class="mt-1 text-sm text-ink-muted">Try a building name, an office like “registrar”, or a room number.</p>
+          <p class="mt-1 text-sm text-ink-muted">Try a building name, an office like “registrar”, a room number, or “CR”.</p>
         </div>
-        <ul v-else class="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
-          <li v-for="item in results" :key="item.kind + item.id">
+        <template v-else>
+        <div v-for="g in resultGroups" :key="g.key" class="mb-4">
+        <h3 class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">{{ g.title }}</h3>
+        <ul class="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+          <li v-for="item in g.items" :key="item.kind + item.id">
             <button type="button" class="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-canvas" @click="chooseResult(item)">
+              <img v-if="item.photoId" :src="photoSrc(item.photoId)" alt="" class="h-10 w-10 shrink-0 rounded-xl object-cover" loading="lazy" />
               <span
+                v-else
                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                 :class="item.kind === 'building' ? 'bg-primary-50 text-primary-600' : 'bg-canvas text-ink-soft ring-1 ring-line'"
               >
@@ -163,6 +187,8 @@ function eventWhen(ev) {
             </button>
           </li>
         </ul>
+        </div>
+        </template>
       </section>
 
       <!-- ===== One category ===== -->
@@ -190,6 +216,28 @@ function eventWhen(ev) {
 
       <!-- ===== Home ===== -->
       <template v-else-if="map.status === 'ready'">
+        <!-- Recent (this phone only) -->
+        <section v-if="recent.length" class="mt-7">
+          <div class="mb-2 flex items-center justify-between px-1">
+            <h2 class="flex items-center gap-2 text-base font-semibold"><AppIcon name="clock" :size="18" class="text-ink-muted" /> Recent</h2>
+            <button type="button" class="h-8 rounded-md px-2 text-sm font-medium text-ink-muted hover:bg-line/60" @click="clearRecent">Clear</button>
+          </div>
+          <ul class="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+            <li v-for="r in recent" :key="r.key">
+              <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-canvas" @click="openBuilding(r.building.id, r.room?.id || null)">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-canvas text-ink-soft ring-1 ring-line">
+                  <AppIcon :name="r.room ? 'door' : categoryById[r.building.category]?.icon || 'building'" :size="18" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{{ r.room ? r.room.name : r.building.name }}</span>
+                  <span class="block truncate text-sm text-ink-muted">{{ r.room ? `${r.floor.label} · ${r.building.name}` : categoryById[r.building.category]?.label || 'Building' }}</span>
+                </span>
+                <span v-if="distanceTo(r.building)" class="shrink-0 text-sm text-ink-muted tabular-nums">{{ distanceTo(r.building) }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
         <!-- Categories -->
         <section v-if="usedCategories.length" class="mt-7">
           <h2 class="mb-3 px-1 text-base font-semibold">Browse by category</h2>

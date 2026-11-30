@@ -11,6 +11,8 @@ import { useMapStore } from '../stores/map'
 
 const props = defineProps({
   buildings: { type: Array, default: () => [] },
+  // Visitor maps: buildings marked hidden draw as plain outlines (no name, not tappable). Admin maps show all.
+  visitor: { type: Boolean, default: false },
   // Extra points (e.g. walkway nodes) that should be inside the locked area.
   extraPoints: { type: Array, default: () => [] },
   userPos: { type: Object, default: null }, // { lat, lng, accuracy }
@@ -176,6 +178,11 @@ function drawBuildings() {
   layers.buildings = L.layerGroup(
     props.buildings.flatMap((b) => {
       const active = b.id === props.highlightId
+      if (props.visitor && b.hidden && !active) {
+        return hasShape(b) && drawn.value
+          ? [L.polygon(b.shape.points.map((p) => [p.lat, p.lng]), { color: C.buildingStroke, weight: 1, fillColor: C.building, fillOpacity: 0.55, interactive: false })]
+          : []
+      }
       if (drawn.value && hasShape(b)) {
         const click = (e) => {
           L.DomEvent.stopPropagation(e) // don't also fire map-click

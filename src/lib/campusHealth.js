@@ -44,6 +44,7 @@ export function campusHealth({ buildings, nodes, edges }) {
     const rooms = (b.floors ?? []).reduce((n, f) => n + (f.rooms?.length ?? 0), 0)
     const isReachable = entrances.some((n) => reachable.has(n.id))
     perBuilding.set(b.id, { entrances: entrances.length, reachable: isReachable, floors, rooms })
+    if (b.hidden) continue // not shown to visitors: no setup warnings for it
 
     if (mid && buildings.length > 2 && distanceBetween(b, mid) > OUTLIER_M) {
       issues.push({
