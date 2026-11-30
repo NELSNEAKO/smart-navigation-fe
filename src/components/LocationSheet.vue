@@ -5,10 +5,12 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useMapStore } from '../stores/map'
 import AppIcon from './ui/AppIcon.vue'
+import { useDialogFocus } from '../composables/useDialogFocus'
 
 const map = useMapStore()
 const open = computed(() => !!map.locationAsk)
 const step = ref('intro') // intro | locating | denied | off | timeout | offcampus
+const sheet = ref(null)
 
 const ua = navigator.userAgent
 const device = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop'
@@ -23,6 +25,7 @@ function finish(result) {
   stopRetry()
   map.locationAsk?.resolve(result)
 }
+useDialogFocus(open, sheet, { onEscape: () => finish('cancel') })
 
 async function allow({ quiet = false } = {}) {
   if (!quiet) step.value = 'locating'
@@ -100,7 +103,9 @@ const OFF = {
     <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full" enter-active-class="transition-transform duration-200" leave-active-class="transition-transform duration-200">
       <section
         v-if="open"
-        class="fixed inset-x-0 bottom-0 z-[1500] mx-auto max-h-[92dvh] max-w-xl overflow-y-auto rounded-t-3xl bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] font-sans text-ink shadow-2xl"
+        ref="sheet"
+        tabindex="-1"
+        class="fixed inset-x-0 bottom-0 z-[1500] outline-none mx-auto max-h-[92dvh] max-w-xl overflow-y-auto rounded-t-3xl bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] font-sans text-ink shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="loc-title"
@@ -130,7 +135,7 @@ const OFF = {
         <template v-else-if="step === 'locating'">
           <div class="flex flex-col items-center py-6 text-center">
             <span class="relative flex h-16 w-16 items-center justify-center">
-              <span class="absolute inset-0 animate-ping rounded-full bg-primary-100" />
+              <span class="absolute inset-0 rounded-full bg-primary-100 motion-safe:animate-ping" />
               <span class="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-white"><AppIcon name="locate" :size="24" /></span>
             </span>
             <h2 id="loc-title" class="mt-5 text-xl font-semibold tracking-tight">Finding you…</h2>
@@ -149,7 +154,7 @@ const OFF = {
               <span class="pt-0.5" v-html="s" />
             </li>
           </ol>
-          <p class="mt-4 flex items-center gap-2 text-xs text-ink-muted"><AppIcon name="loader" :size="14" class="animate-spin" /> Checking again every few seconds…</p>
+          <p class="mt-4 flex items-center gap-2 text-xs text-ink-muted"><AppIcon name="loader" :size="14" class="motion-safe:animate-spin" /> Checking again every few seconds…</p>
           <button type="button" class="mt-4 h-12 w-full rounded-xl bg-primary-600 font-semibold text-white active:bg-primary-700" @click="allow()">Try again</button>
         </template>
 
@@ -164,7 +169,7 @@ const OFF = {
               <span class="pt-0.5" v-html="s" />
             </li>
           </ol>
-          <p class="mt-4 flex items-center gap-2 text-xs text-ink-muted"><AppIcon name="loader" :size="14" class="animate-spin" /> Waiting for your location to turn on…</p>
+          <p class="mt-4 flex items-center gap-2 text-xs text-ink-muted"><AppIcon name="loader" :size="14" class="motion-safe:animate-spin" /> Waiting for your location to turn on…</p>
           <button type="button" class="mt-4 h-12 w-full rounded-xl bg-primary-600 font-semibold text-white active:bg-primary-700" @click="allow()">I turned it on</button>
         </template>
 

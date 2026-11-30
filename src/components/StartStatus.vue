@@ -22,17 +22,17 @@ const status = computed(() => {
 const canUseGps = computed(() => map.fromCode || map.manualStart)
 
 const tones = {
-  green: 'bg-green-50 text-green-800 ring-green-200',
-  blue: 'bg-blue-50 text-blue-800 ring-blue-200',
-  amber: 'bg-amber-50 text-amber-900 ring-amber-200',
-  slate: 'bg-white text-slate-600 ring-slate-200',
+  green: 'bg-success-50 text-ink ring-success-600/25',
+  blue: 'bg-primary-50 text-primary-700 ring-primary-600/20',
+  amber: 'bg-warning-50 text-ink ring-warning-600/30',
+  slate: 'bg-surface text-ink-soft ring-line',
 }
 </script>
 
 <template>
-  <div class="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium shadow-sm ring-1" :class="tones[status.tone]">
+  <div class="flex min-h-8 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium shadow-xs ring-1" :class="tones[status.tone]" role="status">
     <span class="truncate">{{ status.text }}</span>
-    <button v-if="canUseGps" type="button" class="ml-auto shrink-0 underline" @click="map.useLiveGps()">Use GPS</button>
-    <button v-else-if="status.action" type="button" class="ml-auto shrink-0 font-semibold underline" @click="map.askLocation({ allowChosenStart: false })">{{ status.action }}</button>
+    <button v-if="canUseGps" type="button" class="ml-auto shrink-0 font-semibold text-primary-700 underline" @click="map.useLiveGps()">Use GPS</button>
+    <button v-else-if="status.action" type="button" class="ml-auto shrink-0 font-semibold text-primary-700 underline" @click="map.askLocation({ allowChosenStart: false })">{{ status.action }}</button>
   </div>
 </template>

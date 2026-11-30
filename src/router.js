@@ -7,7 +7,7 @@ const routes = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/map', name: 'map', component: () => import('./views/MapView.vue') },
   { path: '/place/:buildingId', name: 'place', component: () => import('./views/PlaceView.vue') },
-  { path: '/search', name: 'search', component: () => import('./views/SearchView.vue') },
+  { path: '/search', redirect: '/' }, // search lives on the home screen
   { path: '/route/:buildingId', name: 'route', component: () => import('./views/RouteView.vue') },
   { path: '/arrived/:buildingId', name: 'arrived', component: () => import('./views/ArrivedView.vue') },
   { path: '/status', name: 'status', component: () => import('./views/StatusView.vue') },

@@ -1,6 +1,7 @@
 <script setup>
 // Bottom sheet with a room's details: photos, description, and how to find it.
-import { computed, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { useDialogFocus } from '../composables/useDialogFocus'
 import { photosOf } from '../lib/photos'
 import AppIcon from './ui/AppIcon.vue'
 import PhotoGallery from './PhotoGallery.vue'
@@ -14,6 +15,8 @@ const emit = defineEmits(['close'])
 
 const typeLabel = { classroom: 'Classroom', office: 'Office', restroom: 'Restroom', lab: 'Laboratory' }
 const photos = computed(() => photosOf(props.room))
+const sheet = ref(null)
+useDialogFocus(computed(() => !!props.room), sheet)
 
 const onKey = (e) => e.key === 'Escape' && emit('close')
 watch(
@@ -35,7 +38,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full" enter-active-class="transition-transform duration-200" leave-active-class="transition-transform duration-200">
       <section
         v-if="room"
-        class="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[88dvh] max-w-xl overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
+        ref="sheet"
+        tabindex="-1"
+        class="fixed inset-x-0 bottom-0 z-40 outline-none mx-auto max-h-[88dvh] max-w-xl overflow-y-auto rounded-t-3xl bg-surface pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
         role="dialog"
         aria-modal="true"
         :aria-label="room.name"

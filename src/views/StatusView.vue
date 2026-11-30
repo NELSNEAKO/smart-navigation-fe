@@ -1,4 +1,5 @@
 <script setup>
+import AppIcon from '../components/ui/AppIcon.vue'
 // Connection check: frontend -> backend -> database. Open /status on any environment.
 import { onMounted, ref } from 'vue'
 import { API_BASE, getHealth, getMap } from '../lib/api'
@@ -48,27 +49,29 @@ onMounted(run)
 </script>
 
 <template>
-  <main class="mx-auto min-h-dvh max-w-lg bg-slate-50 p-5">
+  <main class="mx-auto min-h-dvh max-w-lg bg-canvas p-5 font-sans text-ink">
     <h1 class="text-xl font-semibold">Connection status</h1>
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-ink-muted">
       Frontend: <span class="font-mono">{{ origin }}</span><br />
       API: <span class="font-mono">{{ API_BASE.startsWith('http') ? API_BASE : origin + API_BASE }}</span>
     </p>
 
     <ul class="mt-4 space-y-2">
-      <li v-for="c in checks" :key="c.name" class="flex gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200">
-        <span class="text-lg" :class="c.ok ? 'text-green-600' : 'text-red-600'">{{ c.ok ? '✓' : '✕' }}</span>
+      <li v-for="c in checks" :key="c.name" class="flex gap-3 rounded-xl bg-surface p-3 ring-1 ring-line">
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full" :class="c.ok ? 'bg-success-50 text-success-600' : 'bg-danger-50 text-danger-600'">
+          <AppIcon :name="c.ok ? 'check' : 'x'" :size="15" /><span class="sr-only">{{ c.ok ? 'OK' : 'Failed' }}</span>
+        </span>
         <span>
           <span class="block font-medium">{{ c.name }}</span>
-          <span class="block text-sm text-slate-600">{{ c.detail }}</span>
+          <span class="block text-sm text-ink-soft">{{ c.detail }}</span>
         </span>
       </li>
     </ul>
-    <p v-if="running" class="mt-4 text-sm text-slate-500">Checking… (the first request can take up to a minute while Render wakes up)</p>
+    <p v-if="running" class="mt-4 text-sm text-ink-muted" role="status">Checking… (the first request can take up to a minute while Render wakes up)</p>
 
     <div class="mt-6 flex gap-3">
-      <button type="button" class="rounded-xl bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-60" :disabled="running" @click="run">Check again</button>
-      <RouterLink to="/" class="px-4 py-2 font-semibold text-blue-700">Back to map</RouterLink>
+      <button type="button" class="h-11 rounded-xl bg-primary-600 px-4 font-semibold text-white active:bg-primary-700 disabled:opacity-60" :disabled="running" @click="run">{{ running ? 'Checking…' : 'Check again' }}</button>
+      <RouterLink to="/" class="flex h-11 items-center px-4 font-semibold text-primary-600">Back to home</RouterLink>
     </div>
   </main>
 </template>

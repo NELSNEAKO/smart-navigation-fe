@@ -10,6 +10,7 @@ import StartStatus from '../components/StartStatus.vue'
 import { askCompassPermission } from '../composables/useHeading'
 import PhotoGallery from '../components/PhotoGallery.vue'
 import RoomSheet from '../components/RoomSheet.vue'
+import LoadState from '../components/LoadState.vue'
 import { photosOf } from '../lib/photos'
 
 const map = useMapStore()
@@ -54,14 +55,7 @@ function back() {
 
 <template>
   <main class="min-h-dvh bg-canvas font-sans text-ink">
-    <div v-if="map.status !== 'ready'" class="flex min-h-dvh items-center justify-center text-sm text-ink-muted">
-      <AppIcon name="loader" :size="18" class="mr-2 animate-spin text-primary-600" /> Loading…
-    </div>
-
-    <div v-else-if="!building" class="mx-auto max-w-xl p-6 text-center">
-      <p class="font-medium">This place could not be found.</p>
-      <RouterLink to="/" class="mt-3 inline-block font-semibold text-primary-600">Back to search</RouterLink>
-    </div>
+    <LoadState v-if="!building" :not-found="map.status === 'ready'" class="min-h-dvh" />
 
     <template v-else>
       <!-- Hero -->

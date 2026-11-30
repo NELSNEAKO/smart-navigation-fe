@@ -8,6 +8,7 @@ import SearchBar from '../components/SearchBar.vue'
 import BuildingCard from '../components/BuildingCard.vue'
 import StartStatus from '../components/StartStatus.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
+import { askCompassPermission } from '../composables/useHeading'
 
 const map = useMapStore()
 const router = useRouter()
@@ -22,8 +23,11 @@ const nextEvent = computed(() => map.events[0] ?? null)
 function goDirections(b) {
   router.push({ name: 'place', params: { buildingId: b.id } })
 }
-function goNavigate(b) {
-  router.push({ name: 'route', params: { buildingId: b.id }, query: { go: '1' } })
+async function goNavigate(b) {
+  askCompassPermission() // iPhone: inside the tap
+  const how = await map.askLocation()
+  if (how === 'cancel') return
+  router.push({ name: 'route', params: { buildingId: b.id }, query: how === 'pick' ? { pick: '1' } : { go: '1' } })
 }
 
 function formatWhen(iso) {
@@ -46,7 +50,7 @@ function formatWhen(iso) {
     <!-- Top: search + start status -->
     <div class="pointer-events-none absolute inset-x-0 top-0 z-[1000] space-y-2 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="pointer-events-auto flex items-center gap-2">
-        <RouterLink to="/" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-line" aria-label="Home">
+        <RouterLink to="/" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-md ring-1 ring-line" aria-label="Home">
           <AppIcon name="home" :size="20" />
         </RouterLink>
         <div class="min-w-0 flex-1"><SearchBar readonly @activate="router.push({ name: 'home' })" /></div>
@@ -58,13 +62,14 @@ function formatWhen(iso) {
 
     <!-- Bottom sheet -->
     <div class="absolute inset-x-0 bottom-0 z-[1000] space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div v-if="map.status === 'loading'" class="rounded-2xl bg-white p-4 text-sm text-slate-600 shadow-lg">
-        Loading the campus map… The server may take up to a minute to wake up the first time.
+      <div v-if="map.status === 'loading'" class="flex items-center gap-3 rounded-2xl bg-surface p-4 text-sm text-ink-soft shadow-xl ring-1 ring-line" role="status">
+        <AppIcon name="loader" :size="18" class="shrink-0 animate-spin text-primary-600 motion-reduce:animate-none" />
+        Loading the campus map… The first visit can take up to a minute while the server wakes up.
       </div>
-      <div v-else-if="map.status === 'error'" class="rounded-2xl bg-white p-4 text-sm shadow-lg">
-        <p class="font-medium text-red-700">Could not load the campus map.</p>
-        <p class="text-slate-600">{{ map.error }}</p>
-        <button type="button" class="mt-2 font-semibold text-blue-700" @click="map.load(true)">Try again</button>
+      <div v-else-if="map.status === 'error'" class="rounded-2xl bg-surface p-4 text-sm shadow-xl ring-1 ring-line" role="alert">
+        <p class="font-semibold text-danger-600">Couldn't load the campus map</p>
+        <p class="text-ink-soft">Check your internet connection, then try again.</p>
+        <button type="button" class="mt-3 h-10 rounded-lg bg-primary-600 px-4 font-semibold text-white active:bg-primary-700" @click="map.load(true)">Try again</button>
       </div>
 
       <BuildingCard
@@ -79,16 +84,20 @@ function formatWhen(iso) {
         <button
           v-if="map.nearestBuilding && map.nearestBuilding.distance < 40"
           type="button"
-          class="w-full rounded-2xl bg-white p-3 text-left text-sm shadow-lg"
+          class="flex w-full items-center gap-2 rounded-2xl bg-surface p-3 text-left text-sm shadow-xl ring-1 ring-line"
           @click="selected = map.nearestBuilding.item"
         >
-          You are near <span class="font-semibold">{{ map.nearestBuilding.item.name }}</span>
+          <AppIcon name="pin" :size="18" class="shrink-0 text-primary-600" />
+          <span class="flex-1">You're near <span class="font-semibold">{{ map.nearestBuilding.item.name }}</span></span>
+          <AppIcon name="chevron-right" :size="16" class="text-ink-muted" />
         </button>
-        <div v-if="nextEvent" class="rounded-2xl bg-blue-700 p-4 text-white shadow-lg">
-          <p class="text-xs font-semibold uppercase tracking-wide text-blue-200">Campus event</p>
-          <p class="font-semibold">{{ nextEvent.title }}</p>
-          <p class="text-sm text-blue-100">{{ formatWhen(nextEvent.startsAt) }}</p>
-          <p class="mt-1 line-clamp-2 text-sm text-blue-50">{{ nextEvent.body }}</p>
+        <div v-if="nextEvent" class="flex gap-3 rounded-2xl bg-surface p-4 shadow-xl ring-1 ring-line">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-600"><AppIcon name="calendar" :size="20" /></span>
+          <div class="min-w-0">
+            <p class="font-semibold">{{ nextEvent.title }}</p>
+            <p class="text-sm text-ink-muted">{{ formatWhen(nextEvent.startsAt) }}</p>
+            <p v-if="nextEvent.body" class="mt-1 line-clamp-2 text-sm text-ink-soft">{{ nextEvent.body }}</p>
+          </div>
         </div>
       </template>
     </div>

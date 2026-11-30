@@ -24,7 +24,7 @@ Live: frontend https://smart-navigation-fe-tau.vercel.app · backend https://sma
 ```
 src/
   main.js, App.vue, router.js, index.css (only `@import "tailwindcss"`)
-  views/            MapView, SearchView, RouteView, ArrivedView
+  views/            HomeView, PlaceView, MapView, RouteView, ArrivedView, StatusView (/search redirects to /)
   views/admin/      LoginView, BuildingsView, NodesView, EventsView, ReportsView
   components/       MapCanvas, SearchBar, RouteSteps, BuildingCard
   components/admin/ AdminLayout, LocationPicker, FloorsEditor
@@ -64,6 +64,13 @@ vercel.json         /api rewrite to Render + SPA fallback
 - Admin → **Map** (`views/admin/CampusMapView.vue`) has a **Street map guide** toggle (on by default, remembered): `MapCanvas basemap="guide"` draws the campus on top of OpenStreetMap for tracing; shapes are drawn see-through. Visitors never see it.
 - Admin → **Map**: Leaflet-Geoman (MIT, pinned 2.20.6) to draw buildings (rectangle = two opposite corners, or corner-by-corner shape), roads, crossings, areas; select to edit corners / move / rotate; new building shapes become a new building or are assigned to an existing one. Geoman is a classic script: import `lib/leafletGlobal.js` before it so maps get `map.pm`.
 - Live navigation uses `lib/campusMapStyle.js` (a MapLibre style built from the same data: flat buildings, no street tiles; glyphs from OpenFreeMap fonts) when a campus area exists.
+
+## UX rules (app-ux-design skill)
+- Visitor and admin screens use only the DESIGN.md tokens and AppIcon (no raw Tailwind colours, no text arrows/emoji as icons). Exceptions on purpose: the live navigation overlay (dark/green, Google-Maps style) and the full-screen photo viewer (black).
+- Pages that need campus data show `components/LoadState.vue` instead of an endless "Loading…": loading (explains the Render wake-up after 5 s), error (plain words + Try again), not found (+ Search campus).
+- Bottom sheets use `composables/useDialogFocus.js`: focus moves in on open, Tab stays inside, Esc closes, focus returns to the opener.
+- Animations that only decorate use `motion-safe:` / `motion-reduce:`.
+- Every Start navigation (PlaceView, RouteView, MapView card) goes through `map.askLocation()`.
 
 ## Key behaviour
 - The client loads `GET /api/map` once. Search (text match), nearest building and Dijkstra all run in the browser.
