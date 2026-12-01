@@ -25,14 +25,28 @@ function reachableFrom(graph, startIds) {
   return seen
 }
 
+/** Node ids of the largest group of points joined by paths (empty when there are no paths). */
+function mainNetwork(graph, nodes) {
+  let best = new Set()
+  const seen = new Set()
+  for (const n of nodes) {
+    if (seen.has(n.id) || !graph.has(n.id)) continue
+    const group = reachableFrom(graph, [n.id])
+    group.forEach((id) => seen.add(id))
+    if (group.size > best.size) best = group
+  }
+  return best
+}
+
 /**
  * Returns { issues: [{ level, buildingId?, nodeId?, title, text, fix }], perBuilding: Map(id -> { entrances, reachable, floors, rooms }) }
  */
 export function campusHealth({ buildings, nodes, edges }) {
   const issues = []
   const graph = buildGraph(edges)
-  const qrIds = nodes.filter((n) => n.code).map((n) => n.id)
-  const reachable = qrIds.length ? reachableFrom(graph, qrIds) : new Set()
+  // The main walkway network = the biggest connected group of points. Visitors start there
+  // (their GPS position snaps to the nearest walkway point), so an entrance outside it can't be reached.
+  const reachable = mainNetwork(graph, nodes)
   const perBuilding = new Map()
 
   // Buildings far from the rest were probably saved in the wrong place.
@@ -58,8 +72,8 @@ export function campusHealth({ buildings, nodes, edges }) {
     }
     if (!entrances.length) {
       issues.push({ level: 'warning', buildingId: b.id, title: `${b.name} has no entrance`, text: 'Add its door point so routes end at the entrance.', fix: 'Add entrance' })
-    } else if (qrIds.length && !isReachable) {
-      issues.push({ level: 'warning', buildingId: b.id, title: `${b.name} can't be reached`, text: 'No path connects a QR start point to its entrance.', fix: 'Connect paths' })
+    } else if (reachable.size && !isReachable) {
+      issues.push({ level: 'warning', buildingId: b.id, title: `${b.name} can't be reached`, text: 'Its entrance isn\'t connected to the main walkways. Join it with a path.', fix: 'Connect paths' })
     }
   }
 

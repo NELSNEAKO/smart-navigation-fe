@@ -1,4 +1,5 @@
 <script setup>
+import { SHOW_QR_START_POINTS } from '../../lib/features'
 import { computed, onMounted, ref, watch } from 'vue'
 import { admin } from '../../lib/api'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -35,7 +36,7 @@ const blocks = computed(() =>
     ? [
         { title: 'Most searched buildings', icon: 'building', rows: report.value.topBuildings.map((r) => ({ label: r.name, count: r.count })), empty: 'No building searches yet.' },
         { title: 'Top search words', icon: 'search', rows: report.value.topQueries.map((r) => ({ label: r.query, count: r.count })), empty: 'No searches yet.' },
-        { title: 'Busiest QR start points', icon: 'qr', rows: report.value.topStarts.map((r) => ({ label: r.code, count: r.count })), empty: 'No QR scans recorded yet.' },
+        ...(SHOW_QR_START_POINTS ? [{ title: 'Busiest QR start points', icon: 'qr', rows: report.value.topStarts.map((r) => ({ label: r.code, count: r.count })), empty: 'No QR scans recorded yet.' }] : []),
       ]
     : [],
 )

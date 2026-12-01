@@ -4,6 +4,7 @@
 //
 // Tools: Select · Add point · Draw path · Connect, plus Record walk (GPS), an averaged
 // "Add point here", auto-join to nearby points, and Undo.
+import { SHOW_QR_START_POINTS } from '../../lib/features'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import { admin } from '../../lib/api'
@@ -503,7 +504,7 @@ async function copyQrLink() {
 const legend = [
   { color: 'bg-ink', label: 'Walkway point' },
   { color: 'bg-success-600', label: 'Entrance' },
-  { color: 'bg-qr', label: 'QR start point' },
+  ...(SHOW_QR_START_POINTS ? [{ color: 'bg-qr', label: 'QR start point' }] : []),
   { color: 'bg-primary-600', label: 'Building' },
 ]
 const busyTools = computed(() => rec.value.state !== 'idle')
@@ -649,8 +650,8 @@ const busyTools = computed(() => rec.value.state !== 'idle')
             </p>
             <UiField v-model="form.label" label="Name" maxlength="120" placeholder="e.g. Main Gate, Canteen corner" hint="Used in directions, e.g. “Turn left at Canteen corner”." />
             <UiField v-model="form.buildingId" as="select" label="Entrance of" :options="buildingOptions" hint="Routes to that building end at this point." />
-            <UiField v-model="form.code" label="QR code name" maxlength="40" placeholder="e.g. gate1" hint="Optional. Lowercase letters, numbers and dashes." />
-            <div v-if="qrLink" class="rounded-lg border border-line bg-canvas p-3">
+            <UiField v-if="SHOW_QR_START_POINTS" v-model="form.code" label="QR code name" maxlength="40" placeholder="e.g. gate1" hint="Optional. Lowercase letters, numbers and dashes." />
+            <div v-if="SHOW_QR_START_POINTS && qrLink" class="rounded-lg border border-line bg-canvas p-3">
               <p class="flex items-center gap-1.5 text-xs font-medium text-ink-soft"><AppIcon name="qr" :size="14" /> QR link for this point</p>
               <p class="mt-1 font-mono text-xs break-all text-ink">{{ qrLink }}</p>
               <button type="button" class="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700" @click="copyQrLink">Copy link</button>
@@ -689,7 +690,7 @@ const busyTools = computed(() => rec.value.state !== 'idle')
             </li>
             <li class="flex gap-3">
               <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-700">3</span>
-              <span>Click junctions to <b class="font-medium text-ink">name</b> them, set <b class="font-medium text-ink">Entrance of</b> on doors and a <b class="font-medium text-ink">QR code name</b> on gates.</span>
+              <span>Click junctions to <b class="font-medium text-ink">name</b> them, set <b class="font-medium text-ink">Entrance of</b> on doors<template v-if="SHOW_QR_START_POINTS"> and a <b class="font-medium text-ink">QR code name</b> on gates</template>.</span>
             </li>
           </ol>
           <p class="mt-4 hidden text-xs text-ink-muted lg:block">Shortcuts: V select · A point · D draw · C connect · Enter finish · Esc cancel · Ctrl+Z undo</p>

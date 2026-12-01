@@ -8,12 +8,12 @@ import { campusHealth } from '../../lib/campusHealth'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import PageHeader from '../../components/ui/PageHeader.vue'
 import UiButton from '../../components/ui/UiButton.vue'
+import UiBadge from '../../components/ui/UiBadge.vue'
 
 const campus = useMapStore()
 const router = useRouter()
 
 const health = computed(() => campusHealth(campus))
-const qrPoints = computed(() => campus.nodes.filter((n) => n.code))
 const entrances = computed(() => campus.nodes.filter((n) => n.buildingId))
 
 // Buildings still called "Building 12" (traced from OpenStreetMap) that visitors can see.
@@ -48,7 +48,7 @@ const stats = computed(() => [
   { label: 'Buildings', value: campus.buildings.length, icon: 'building', to: '/admin/buildings' },
   { label: 'Entrances', value: entrances.value.length, icon: 'door', to: '/admin/nodes' },
   { label: 'Paths', value: campus.edges.length, icon: 'route', to: '/admin/nodes' },
-  { label: 'QR points', value: qrPoints.value.length, icon: 'qr', to: '/admin/nodes' },
+  { label: 'Rooms', value: campus.buildings.reduce((n, b) => n + (b.floors ?? []).reduce((m, f) => m + (f.rooms?.length ?? 0), 0), 0), icon: 'door', to: '/admin/buildings' },
 ])
 
 // Setup guide: the order that makes navigation work.
@@ -89,11 +89,12 @@ const steps = computed(() => [
     action: 'Draw paths',
   },
   {
-    title: 'Create QR start points',
-    text: 'Give key points (gates, lobbies) a QR name and print their codes.',
-    done: qrPoints.value.length > 0,
-    to: '/admin/nodes',
-    action: 'Add QR point',
+    title: 'Print the campus QR code',
+    text: 'Put it at the gate so visitors open the app. GPS does the rest.',
+    done: false,
+    optional: true,
+    to: '/admin/settings',
+    action: 'Get QR code',
   },
   {
     title: 'Add floors and rooms',
@@ -103,7 +104,9 @@ const steps = computed(() => [
     action: 'Add rooms',
   },
 ])
-const doneCount = computed(() => steps.value.filter((s) => s.done).length)
+// Optional steps (like printing the QR) can't be detected, so they don't count toward progress.
+const required = computed(() => steps.value.filter((s) => !s.optional))
+const doneCount = computed(() => required.value.filter((s) => s.done).length)
 
 function openIssue(issue) {
   if (issue.buildingId && issue.fix === 'Move pin') router.push({ path: '/admin/buildings', query: { edit: issue.buildingId } })
@@ -159,10 +162,10 @@ function openIssue(issue) {
         <header class="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 class="text-base font-semibold">Campus setup</h2>
-            <p class="text-sm text-ink-muted">{{ doneCount }} of {{ steps.length }} steps done</p>
+            <p class="text-sm text-ink-muted">{{ doneCount }} of {{ required.length }} steps done</p>
           </div>
           <div class="h-2 w-28 overflow-hidden rounded-full bg-canvas ring-1 ring-line ring-inset">
-            <div class="h-full rounded-full bg-success-600 transition-all" :style="{ width: `${(doneCount / steps.length) * 100}%` }" />
+            <div class="h-full rounded-full bg-success-600 transition-all" :style="{ width: `${(doneCount / required.length) * 100}%` }" />
           </div>
         </header>
         <ol class="divide-y divide-line">
@@ -175,7 +178,7 @@ function openIssue(issue) {
               <template v-else>{{ i + 1 }}</template>
             </span>
             <div class="min-w-0 flex-1">
-              <p class="font-medium" :class="s.done ? 'text-ink-muted line-through decoration-line' : 'text-ink'">{{ s.title }}</p>
+              <p class="font-medium" :class="s.done ? 'text-ink-muted line-through decoration-line' : 'text-ink'">{{ s.title }}<UiBadge v-if="s.optional" class="ml-2 align-middle">Optional</UiBadge></p>
               <p class="text-sm text-ink-muted">{{ s.text }}</p>
             </div>
             <RouterLink v-if="!s.done" :to="s.to" class="ml-11 shrink-0 sm:ml-0">

@@ -45,7 +45,7 @@ async function submit() {
         <ul class="mt-8 space-y-4 text-primary-100">
           <li class="flex gap-3"><AppIcon name="building" class="mt-0.5 text-white" />Place buildings and list their floors and rooms</li>
           <li class="flex gap-3"><AppIcon name="route" class="mt-0.5 text-white" />Draw walkways for shortest-route directions</li>
-          <li class="flex gap-3"><AppIcon name="qr" class="mt-0.5 text-white" />Set QR start points and see what visitors search</li>
+          <li class="flex gap-3"><AppIcon name="camera" class="mt-0.5 text-white" />Add photos and see what visitors search for</li>
         </ul>
       </div>
       <p class="text-sm text-primary-100/80">Admin access only. Visitors use the map without an account.</p>
