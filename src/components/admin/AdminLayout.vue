@@ -5,12 +5,16 @@ import { useAuthStore } from '../../stores/auth'
 import { useMapStore } from '../../stores/map'
 import AppIcon from '../ui/AppIcon.vue'
 import UiFeedbackHost from '../ui/UiFeedbackHost.vue'
+import { feedbackUnread, refreshFeedbackUnread } from '../../lib/feedback-admin'
 
 const auth = useAuthStore()
 const campus = useMapStore()
 const router = useRouter()
 
-onMounted(() => campus.load(true))
+onMounted(() => {
+  campus.load(true)
+  refreshFeedbackUnread()
+})
 
 const links = [
   { to: '/admin/overview', label: 'Overview', icon: 'dashboard' },
@@ -22,7 +26,7 @@ const links = [
   { to: '/admin/reports', label: 'Reports', icon: 'chart' },
 ]
 // Sidebar only; on phones Settings is a gear in the top bar (the bottom tabs are full).
-const sideLinks = [...links, { to: '/admin/settings', label: 'Settings', icon: 'settings' }]
+const sideLinks = [...links, { to: '/admin/feedback', label: 'Feedback', icon: 'message', badge: true }, { to: '/admin/settings', label: 'Settings', icon: 'settings' }]
 const initial = computed(() => (auth.email || 'A').charAt(0).toUpperCase())
 
 function logout() {
@@ -52,7 +56,10 @@ function logout() {
           active-class="!bg-primary-50 !text-primary-700"
         >
           <AppIcon :name="l.icon" />
-          {{ l.label }}
+          <span class="flex-1">{{ l.label }}</span>
+          <span v-if="l.badge && feedbackUnread" class="min-w-5 rounded-full bg-primary-600 px-1.5 text-center text-xs leading-5 font-semibold text-white tabular-nums">
+            {{ feedbackUnread }}<span class="sr-only"> new</span>
+          </span>
         </RouterLink>
       </nav>
 
@@ -81,6 +88,10 @@ function logout() {
         </span>
       </div>
       <div class="flex items-center gap-1">
+        <RouterLink to="/admin/feedback" class="relative rounded-lg p-2 text-ink-soft hover:bg-canvas" active-class="!bg-primary-50 !text-primary-600" aria-label="Feedback" title="Feedback">
+          <AppIcon name="message" :size="20" />
+          <span v-if="feedbackUnread" class="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary-600 px-1 text-center text-[10px] leading-4 font-semibold text-white tabular-nums">{{ feedbackUnread }}<span class="sr-only"> new</span></span>
+        </RouterLink>
         <RouterLink to="/admin/settings" class="rounded-lg p-2 text-ink-soft hover:bg-canvas" active-class="!bg-primary-50 !text-primary-600" aria-label="Settings" title="Settings">
           <AppIcon name="settings" :size="20" />
         </RouterLink>

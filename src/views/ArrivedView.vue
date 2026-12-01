@@ -8,6 +8,8 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import LoadState from '../components/LoadState.vue'
 import RoomSheet from '../components/RoomSheet.vue'
 import PhotoGallery from '../components/PhotoGallery.vue'
+import StarRating from '../components/StarRating.vue'
+import { feedbackSheet, openFeedback } from '../lib/feedback-sheet'
 
 const map = useMapStore()
 const route = useRoute()
@@ -94,6 +96,21 @@ const roomPhotoAlt = computed(() => (roomInfo.value?.room.photoIds?.length ? roo
       </section>
 
       <p class="mt-3 px-1 text-xs text-ink-muted">Rooms are described by the campus admin. Inside buildings, use the floor and the tips above.</p>
+
+      <!-- Quick rating: the moment people have an opinion -->
+      <section class="mt-4 rounded-2xl bg-surface p-4 shadow-xs ring-1 ring-line">
+        <template v-if="!feedbackSheet.sentAt">
+          <p class="font-medium">How was finding your way?</p>
+          <p class="text-sm text-ink-muted">Tap a star to tell us. It takes a few seconds.</p>
+          <div class="mt-2 -ml-2.5">
+            <StarRating :model-value="0" input :size="28" label="Rate finding your way" @update:model-value="openFeedback" />
+          </div>
+        </template>
+        <p v-else class="flex items-center gap-2 text-sm text-ink-soft">
+          <AppIcon name="check" :size="18" class="text-success-600" /> Thanks for your feedback!
+          <button type="button" class="ml-auto font-semibold text-primary-600" @click="openFeedback()">Add more</button>
+        </p>
+      </section>
 
       <!-- What's next -->
       <div class="mt-6 grid gap-2">

@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useMapStore } from './stores/map'
 import LocationSheet from './components/LocationSheet.vue'
 import OfflineBanner from './components/OfflineBanner.vue'
+import FeedbackSheet from './components/FeedbackSheet.vue'
 
 const map = useMapStore()
 onMounted(() => map.load())
@@ -13,5 +14,6 @@ onMounted(() => map.load())
     <RouterView />
     <LocationSheet />
     <OfflineBanner />
+    <FeedbackSheet />
   </div>
 </template>

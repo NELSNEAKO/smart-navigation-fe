@@ -4,7 +4,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMapStore } from '../stores/map'
-import { getPopular, logSearch, photoSrc } from '../lib/api'
+import { getPopular, getPublicFeedback, logSearch, photoSrc } from '../lib/api'
+import { feedbackSheet, openFeedback } from '../lib/feedback-sheet'
+import StarRating from '../components/StarRating.vue'
 import { CATEGORIES, categoryById } from '../lib/categories'
 import { distanceBetween, formatDistance } from '../lib/geo'
 import AppIcon from '../components/ui/AppIcon.vue'
@@ -19,10 +21,13 @@ const router = useRouter()
 const query = ref('')
 const activeCategory = ref(null)
 const popular = ref([])
+const reviews = ref([]) // approved visitor reviews
+const reviewAverage = computed(() => (reviews.value.length ? reviews.value.reduce((n, r) => n + r.rating, 0) / reviews.value.length : 0))
+const reviewDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 onMounted(async () => {
   map.initLocation() // follows GPS only if already allowed; we ask at Start navigation
-  popular.value = await getPopular()
+  ;[popular.value, reviews.value] = await Promise.all([getPopular(), getPublicFeedback()])
 })
 
 const greeting = computed(() => {
@@ -306,6 +311,38 @@ function eventWhen(ev) {
           </span>
           <AppIcon name="chevron-right" :size="18" class="text-ink-muted" />
         </RouterLink>
+
+        <!-- Reviews (approved by the admin) + leave feedback -->
+        <section class="mt-7" aria-labelledby="reviews-title">
+          <div class="mb-3 flex items-end justify-between gap-3 px-1">
+            <div>
+              <h2 id="reviews-title" class="text-base font-semibold">What visitors say</h2>
+              <p v-if="reviews.length" class="flex items-center gap-1.5 text-sm text-ink-muted">
+                <StarRating :model-value="Math.round(reviewAverage)" :size="14" />
+                <span class="tabular-nums">{{ reviewAverage.toFixed(1) }}</span> · {{ reviews.length }} review{{ reviews.length === 1 ? '' : 's' }}
+              </p>
+            </div>
+          </div>
+          <CardSlider v-if="reviews.length" :count="reviews.length">
+            <figure v-for="r in reviews" :key="r.id" class="flex w-64 shrink-0 snap-start flex-col rounded-2xl bg-surface p-4 ring-1 ring-line">
+              <StarRating :model-value="r.rating" :size="15" />
+              <blockquote class="mt-2 line-clamp-4 flex-1 text-sm text-ink">“{{ r.comment }}”</blockquote>
+              <figcaption class="mt-3 text-xs text-ink-muted">
+                <span class="font-medium text-ink-soft">{{ r.name || 'Anonymous' }}</span> · {{ reviewDate(r.createdAt) }}
+              </figcaption>
+            </figure>
+          </CardSlider>
+          <div class="mt-3 flex items-center gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-600"><AppIcon name="message" :size="20" /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium">{{ feedbackSheet.sentAt ? 'Thanks for your feedback!' : 'How was your visit?' }}</span>
+              <span class="block text-sm text-ink-muted">{{ feedbackSheet.sentAt ? 'Have more to say? We read every message.' : 'Tell us what worked and what didn’t.' }}</span>
+            </span>
+            <button type="button" class="h-10 shrink-0 rounded-lg px-3 font-semibold text-primary-600 ring-1 ring-line active:bg-canvas" @click="openFeedback()">
+              Leave feedback
+            </button>
+          </div>
+        </section>
 
         <p class="mt-8 text-center text-xs text-ink-muted">Locations are shown at building level. Ask the front desk if you can't find a room.</p>
       </template>

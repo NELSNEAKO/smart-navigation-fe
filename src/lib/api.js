@@ -54,6 +54,10 @@ export const getHealth = () =>
 export const getEvents = () => request('/events')
 /** Most searched buildings: [{ buildingId, count }]. Empty list if unavailable. */
 export const getPopular = () => request('/popular').catch(() => [])
+/** Visitor feedback: { name?, rating, comment, website (honeypot, keep empty) }. */
+export const sendFeedback = (data) => request('/feedback', { method: 'POST', body: data })
+/** Approved reviews for the home screen. Empty list if unavailable. */
+export const getPublicFeedback = () => request('/feedback/public').catch(() => [])
 export const login = (email, password) => request('/auth/login', { method: 'POST', body: { email, password } })
 
 /** Fire-and-forget usage log; never blocks or breaks navigation. */
@@ -75,6 +79,11 @@ export const admin = {
   createPath: (points) => request('/paths', { method: 'POST', body: { points }, auth: true }),
   /** Undo: delete these paths and points in one request. */
   deletePath: ({ nodeIds = [], edgeIds = [] }) => request('/paths/delete', { method: 'POST', body: { nodeIds, edgeIds }, auth: true }),
+  /** Feedback (admin): list all, approve/hide, delete, mark all seen. */
+  listFeedback: () => request('/feedback', { auth: true }),
+  setFeedbackApproved: (id, approved) => request(`/feedback/${id}`, { method: 'PUT', body: { approved }, auth: true }),
+  deleteFeedback: (id) => request(`/feedback/${id}`, { method: 'DELETE', auth: true }),
+  markFeedbackSeen: () => request('/feedback/seen', { method: 'POST', auth: true }),
   /** Upload a photo (a Blob, already shrunk): returns { id, size }. */
   uploadPhoto: async (blob) => {
     let res
