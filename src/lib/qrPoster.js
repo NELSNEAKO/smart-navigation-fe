@@ -3,9 +3,11 @@
 // - Pure black on white, and a 4-module white border (the QR standard's quiet zone).
 // - Every module is drawn on whole pixels, so big prints stay razor sharp (no blur from scaling).
 import QRCode from 'qrcode'
+import { BRAND } from './brand'
 
 export const QR_OPTS = { errorCorrectionLevel: 'H', margin: 4, color: { dark: '#000000', light: '#ffffff' } }
-const BLUE = '#1d4ed8'
+const BLUE = BRAND.logoBlue // the logo's ring blue (white text on it is large-only, which the banner is)
+const SCHOOL = 'Talisay City College'
 const INK = '#0f172a'
 const MUTED = '#475569'
 const FONT = 'Inter, Arial, Helvetica, sans-serif'
@@ -70,10 +72,10 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /**
- * Banner artwork (portrait 2:3) as a PNG: blue header with the title, subtitle, a big QR code,
+ * Banner artwork (portrait 2:3) as a PNG: blue header with the school logo and title, subtitle, a big QR code,
  * three steps, the web address and the school name. 3600 × 5400 px = 2 × 3 ft at 150 dpi.
  */
-export async function bannerPng({ url, title, subtitle, footer, shortUrl }, width = 3600) {
+export async function bannerPng({ url, title, subtitle, footer, shortUrl }, width = 3600, logo = null) {
   await Promise.all(['400', '600'].map((w) => document.fonts?.load(`${w} 40px Inter`).catch(() => {})))
   const W = width
   const H = Math.round(width * 1.5)
@@ -90,19 +92,35 @@ export async function bannerPng({ url, title, subtitle, footer, shortUrl }, widt
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, W, H)
 
-  // Header band with the title
+  // Header band (logo blue): school logo, label, title, gold rule (like the logo's gold lettering)
   ctx.font = `600 ${W * 0.088}px ${FONT}`
   const titleLines = wrap(ctx, title, inner)
   const titleLh = W * 0.1
-  const bandH = W * 0.2 + titleLines.length * titleLh
+  const top = W * 0.045
+  const logoSize = logo ? W * 0.16 : 0
+  const labelY = top + logoSize + (logo ? W * 0.065 : W * 0.055)
+  const firstTitleY = labelY + W * 0.105
+  const ruleY = firstTitleY + (titleLines.length - 1) * titleLh + W * 0.045
+  const bandH = ruleY + W * 0.06
   ctx.fillStyle = BLUE
   ctx.fillRect(0, 0, W, bandH)
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
+  if (logo) {
+    const lx = (W - logoSize) / 2
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(W / 2, top + logoSize / 2, logoSize / 2 + W * 0.008, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.drawImage(logo, lx, top, logoSize, logoSize)
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'
   ctx.font = `600 ${W * 0.03}px ${FONT}`
-  ctx.fillText('CAMPUS MAP & DIRECTIONS', W / 2, W * 0.1)
+  ctx.fillText(SCHOOL.toUpperCase() + ' · CAMPUS MAP', W / 2, labelY)
   ctx.fillStyle = '#ffffff'
   ctx.font = `600 ${W * 0.088}px ${FONT}`
-  titleLines.forEach((l, i) => ctx.fillText(l, W / 2, W * 0.1 + W * 0.04 + (i + 1) * titleLh - W * 0.015))
+  titleLines.forEach((l, i) => ctx.fillText(l, W / 2, firstTitleY + i * titleLh))
+  ctx.fillStyle = BRAND.gold
+  roundRect(ctx, W / 2 - W * 0.06, ruleY, W * 0.12, W * 0.012, W * 0.006)
+  ctx.fill()
 
   // Subtitle
   let y = bandH + W * 0.085
@@ -133,11 +151,11 @@ export async function bannerPng({ url, title, subtitle, footer, shortUrl }, widt
   const colW = inner / 3
   steps.forEach((s, i) => {
     const cx = pad + colW * i + colW / 2
-    ctx.fillStyle = '#dbeafe'
+    ctx.fillStyle = BRAND.blueTint
     ctx.beginPath()
     ctx.arc(cx, y - W * 0.012, W * 0.032, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = BLUE
+    ctx.fillStyle = BRAND.blueDark
     ctx.font = `600 ${W * 0.036}px ${FONT}`
     ctx.fillText(String(i + 1), cx, y)
     ctx.fillStyle = INK

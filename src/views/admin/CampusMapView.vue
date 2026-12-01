@@ -149,7 +149,7 @@ function draw() {
       )
     } else {
       // Not drawn yet: show its pin so it can be found and given a shape.
-      const l = L.circleMarker([b.lat, b.lng], { radius: 8, color: '#fff', weight: 2, fillColor: isSel('building', b.id) ? C.buildingActiveStroke : '#1d4ed8', fillOpacity: 1, pmIgnore: true })
+      const l = L.circleMarker([b.lat, b.lng], { radius: 8, color: '#fff', weight: 2, fillColor: isSel('building', b.id) ? C.buildingActiveStroke : '#0670b3', fillOpacity: 1, pmIgnore: true })
       l.bindTooltip(`${b.name} (not drawn yet)`, { direction: 'top', offset: [0, -8] })
       l.on('click', (e) => onItemClick(e, 'building', b, null))
       layer.addLayer(l)

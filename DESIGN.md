@@ -1,11 +1,10 @@
-# DESIGN.md: Smart Campus Navigator
+# DESIGN.md: TCC Campus Navigator
 
-Direction: **calm, institutional, clear**. A campus office tool that a staff member can use on a
-laptop or on a phone while walking the grounds. White work surfaces on a light slate page, one blue
-for every action, colour used only when it carries meaning (status, map roles). No gradients, no
-glass, no emoji.
+Direction: **calm, institutional, clear**, in the colours of the **Talisay City College logo**: its ring blue for actions, its gold lettering as the one accent, its laurel green for success, its torch navy for brand titles. White work surfaces on a light slate page. No gradients, no glass, no emoji.
 
-Not based on a UXKIN comparison (not connected); built from the existing brand blue and common
+**Signature detail:** a short gold rule under the main heading (visitor home, admin login, poster and banner), and gold stars, the way the logo uses gold for its lettering. The round logo sits next to the name "TCC Campus Navigator" in every header.
+
+Not based on a UXKIN comparison (not connected); colours sampled from the TCC logo, layout from common
 admin-dashboard practice.
 
 Tokens live in `src/index.css` (`@theme`). Use the token names (`bg-primary-600`, `text-ink-muted`),
@@ -15,18 +14,25 @@ never raw hex in components.
 
 | Token | Value | Role |
 |---|---|---|
-| `primary-600` | #1d4ed8 | Primary buttons, links, active nav, focus rings (brand blue) |
-| `primary-700` | #1e40af | Primary hover / pressed |
-| `primary-50` / `primary-100` | #eff6ff / #dbeafe | Selected rows, active nav background, info notes |
+| `primary-500` | #0692e4 | The logo ring blue. Large or decorative only (3.4:1 on white): map route, visitor dot, poster frame |
+| `primary-600` | #0670b3 | Primary buttons, links, active nav, focus rings (white text 5.3:1) |
+| `primary-700` | #055a8f | Primary hover / pressed, visitor header band, theme colour (7.3:1) |
+| `primary-50` / `primary-100` | #eef8fe / #d6eefc | Selected rows, active nav background, info notes |
+| `accent-500` | #e7a033 | Logo gold: the signature rule only (decorative) |
+| `accent-600` | #c27c0e | Stars and gold icons on white (3.4:1) |
+| `accent-700` / `accent-50` | #94580a / #fdf4e3 | Gold text on light / gold tint |
+| `navy` | #272b89 | Logo torch navy: brand titles on the poster |
 | `ink` | #0f172a | Headings, body text |
 | `ink-soft` | #475569 | Secondary text, labels |
 | `ink-muted` | #64748b | Hints, meta, placeholders (≥4.5:1 on white) |
 | `line` | #e2e8f0 | Borders, dividers |
 | `canvas` | #f8fafc | Page background behind cards |
 | `surface` | #ffffff | Cards, drawers, inputs |
-| `success-600` / `success-50` | #059669 / #ecfdf5 | Saved, connected, "Happening now", entrances on the map |
+| `success-600` / `success-50` | #0a7d20 / #ecf8ee (logo laurel green) | Saved, connected, "Happening now", entrances on the map |
 | `warning-600` / `warning-50` | #d97706 / #fffbeb | Needs attention (unreachable building, missing entrance) |
 | `danger-600` / `danger-50` | #dc2626 / #fef2f2 | Delete, errors, selected item on the map |
+
+JS-only places (Leaflet, MapLibre, canvas, print) use `src/lib/brand.js`, which mirrors these values.
 
 Map roles (fixed, also shown in the map legend): building `primary-600`, entrance `success-600`,
 QR start point `qr` #7c3aed, walkway point `ink`, selected `danger-600`, path line `ink-soft`.
@@ -94,3 +100,13 @@ One icon set: **Lucide-style** 24px line icons, 2px stroke, drawn by `src/compon
 (inline SVG, no icon font). Icons sit at 20px in buttons and nav, 16px inline with text. Never
 emoji. Building photos are shown cropped (`object-cover`) with rounded corners; no stock
 illustrations.
+
+## Logo files (public/)
+
+-  round, 160 px: headers.  round, 440 px (full source resolution): poster and banner.
+- , ,  (logo inside the Android safe zone),  (180),  (64 px for sharp tabs).
+
+## Logo files (public/)
+
+- `tcc-logo.png`: round, 160 px, for headers. `tcc-logo-print.png`: round, 440 px (full source resolution), for the poster and banner.
+- `icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-512.png` (logo inside the Android safe zone), `icons/apple-touch-icon.png` (180 px), `favicon-32.png` (64 px, sharp in browser tabs).

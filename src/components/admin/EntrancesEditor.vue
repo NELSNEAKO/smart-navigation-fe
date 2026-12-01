@@ -190,7 +190,7 @@ function draw() {
       radius: isDoor ? 8 : 5,
       color: '#fff',
       weight: 2,
-      fillColor: isDoor ? '#059669' : n.buildingId ? '#94a3b8' : '#0f172a',
+      fillColor: isDoor ? '#0a7d20' : n.buildingId ? '#94a3b8' : '#0f172a',
       fillOpacity: 1,
     })
     if (isDoor) {
@@ -208,10 +208,10 @@ function draw() {
   if (d?.lat) {
     const near = draftNearest.value
     if (d.connect && near) {
-      L.polyline([[d.lat, d.lng], [near.node.lat, near.node.lng]], { color: '#059669', weight: 4, dashArray: '6 6', interactive: false }).addTo(layer)
+      L.polyline([[d.lat, d.lng], [near.node.lat, near.node.lng]], { color: '#0a7d20', weight: 4, dashArray: '6 6', interactive: false }).addTo(layer)
     }
     if (d.gps && !d.gps.moved) {
-      L.circle([d.lat, d.lng], { radius: Math.min(d.gps.accuracy, 40), color: '#1d4ed8', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(layer)
+      L.circle([d.lat, d.lng], { radius: Math.min(d.gps.accuracy, 40), color: '#0692e4', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(layer)
     }
     const pin = L.marker([d.lat, d.lng], { draggable: true, autoPan: true }).addTo(layer)
     pin.on('dragend', () => {

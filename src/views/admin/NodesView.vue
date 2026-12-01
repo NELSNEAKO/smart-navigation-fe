@@ -231,7 +231,7 @@ const hint = computed(() => {
 // ---------------------------------------------------------------- Leaflet drawing
 let map
 let layer
-const COLORS = { entrance: '#059669', qr: '#7c3aed', point: '#0f172a', selected: '#dc2626', path: '#475569', draft: '#1d4ed8', rec: '#d97706', preview: '#059669' }
+const COLORS = { entrance: '#0a7d20', qr: '#7c3aed', point: '#0f172a', selected: '#dc2626', path: '#475569', draft: '#0670b3', rec: '#d97706', preview: '#0a7d20' } // tokens: success-600, qr, ink, danger-600, ink-soft, primary-600, warning-600
 
 function metersPerPixel() {
   if (!map) return 1

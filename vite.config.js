@@ -18,17 +18,19 @@ export default defineConfig(({ mode }) => {
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['favicon-32.png', 'tcc-logo.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Smart Campus Navigator',
-        short_name: 'CampusNav',
+        name: 'TCC Campus Navigator',
+        short_name: 'TCC Nav',
         description: 'Find your way around the TCC campus.',
-        theme_color: '#1d4ed8',
+        theme_color: '#055a8f',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

@@ -78,7 +78,7 @@ async function submit() {
 
         <!-- Form -->
         <form v-else novalidate @submit.prevent="submit">
-          <h2 id="fb-title" class="pr-10 text-xl font-semibold tracking-tight">How was Campus Navigator?</h2>
+          <h2 id="fb-title" class="pr-10 text-xl font-semibold tracking-tight">How was TCC Campus Navigator?</h2>
           <p class="mt-1 text-sm text-ink-soft">Tell us what worked and what didn't. It helps us improve the map for everyone.</p>
 
           <fieldset class="mt-5">

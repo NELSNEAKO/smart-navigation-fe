@@ -40,9 +40,9 @@ function logout() {
     <!-- Desktop sidebar -->
     <aside class="fixed inset-y-0 left-0 z-[1100] hidden w-64 flex-col border-r border-line bg-surface lg:flex">
       <RouterLink to="/admin/overview" class="flex items-center gap-3 px-5 py-5">
-        <img src="/icon.svg" alt="" class="h-9 w-9 rounded-lg" />
+        <img src="/tcc-logo.png" alt="Talisay City College logo" class="h-10 w-10 rounded-full" />
         <span class="leading-tight">
-          <span class="block text-sm font-semibold text-ink">Campus Navigator</span>
+          <span class="block text-sm font-semibold text-ink">TCC Campus Navigator</span>
           <span class="block text-xs text-ink-muted">Admin console</span>
         </span>
       </RouterLink>
@@ -81,9 +81,9 @@ function logout() {
     <!-- Phone top bar -->
     <header class="sticky top-0 z-[1100] flex items-center justify-between border-b border-line bg-surface/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur lg:hidden">
       <div class="flex items-center gap-2.5">
-        <img src="/icon.svg" alt="" class="h-8 w-8 rounded-lg" />
+        <img src="/tcc-logo.png" alt="Talisay City College logo" class="h-9 w-9 rounded-full" />
         <span class="leading-tight">
-          <span class="block text-sm font-semibold">Campus Navigator</span>
+          <span class="block text-sm font-semibold">TCC Campus Navigator</span>
           <span class="block text-xs text-ink-muted">Admin console</span>
         </span>
       </div>

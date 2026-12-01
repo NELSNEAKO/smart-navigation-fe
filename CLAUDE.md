@@ -30,7 +30,7 @@ src/
   components/admin/ AdminLayout, LocationPicker, FloorsEditor
   stores/           map.js (campus data, start location, search, routing), auth.js (JWT)
   lib/              api.js, dijkstra.js, geo.js (haversine; same file as the backend's lib/geo.js)
-public/icon.svg
+public/tcc-logo.png, tcc-logo-print.png, favicon-32.png, icons/ (PWA icons)
 vercel.json         /api rewrite to Render + SPA fallback
 ```
 
@@ -64,6 +64,10 @@ vercel.json         /api rewrite to Render + SPA fallback
 - Admin → **Map** (`views/admin/CampusMapView.vue`) has a **Street map guide** toggle (on by default, remembered): `MapCanvas basemap="guide"` draws the campus on top of OpenStreetMap for tracing; shapes are drawn see-through. Visitors never see it.
 - Admin → **Map**: Leaflet-Geoman (MIT, pinned 2.20.6) to draw buildings (rectangle = two opposite corners, or corner-by-corner shape), roads, crossings, areas; select to edit corners / move / rotate; new building shapes become a new building or are assigned to an existing one. Geoman is a classic script: import `lib/leafletGlobal.js` before it so maps get `map.pm`.
 - Live navigation uses `lib/campusMapStyle.js` (a MapLibre style built from the same data: flat buildings, no street tiles; glyphs from OpenFreeMap fonts) when a campus area exists.
+
+## Brand (Talisay City College)
+- Theme from the TCC logo: tokens in `src/index.css` (primary = logo blue scale, `accent` = logo gold, success = laurel green, `navy`), documented in DESIGN.md; JS-only colours (maps, canvas, print) come from `src/lib/brand.js`. App name on screen: **TCC Campus Navigator**.
+- Logo files in `public/`: `tcc-logo.png` (headers), `tcc-logo-print.png` (poster/banner), `icons/*` + `favicon-32.png` (PWA, tab). The banner (`bannerPng(data, width, logo)`) and the A4 print poster include the logo.
 
 ## UX rules (app-ux-design skill)
 - Visitor and admin screens use only the DESIGN.md tokens and AppIcon (no raw Tailwind colours, no text arrows/emoji as icons). Exceptions on purpose: the live navigation overlay (dark/green, Google-Maps style) and the full-screen photo viewer (black).

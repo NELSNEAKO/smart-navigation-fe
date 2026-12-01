@@ -236,10 +236,10 @@ function userEl() {
   el.innerHTML = `
     <svg width="120" height="120" viewBox="0 0 120 120" style="overflow:visible">
       <defs><radialGradient id="cone" cx="60" cy="60" r="58" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#3b82f6" stop-opacity="0.45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
+        <stop offset="0" stop-color="#0692e4" stop-opacity="0.45"/><stop offset="1" stop-color="#0692e4" stop-opacity="0"/></radialGradient></defs>
       <path d="M60 60 L32 4 A58 58 0 0 1 88 4 Z" fill="url(#cone)"/>
       <circle cx="60" cy="60" r="17" fill="white"/>
-      <circle cx="60" cy="60" r="13" fill="#1d4ed8"/>
+      <circle cx="60" cy="60" r="13" fill="#0670b3"/>
       <path d="M60 49 L68 67 L60 62.5 L52 67 Z" fill="white"/>
     </svg>`
   return el
@@ -264,7 +264,7 @@ function addRouteLayers() {
   const lineLayout = { 'line-cap': 'round', 'line-join': 'round' }
   map.addLayer({ id: 'route-done', type: 'line', source: 'route-done', layout: lineLayout, paint: { 'line-color': theme === 'dark' ? '#64748b' : '#94a3b8', 'line-width': 7 } })
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route-ahead', layout: lineLayout, paint: { 'line-color': theme === 'dark' ? '#0c4a6e' : '#ffffff', 'line-width': 13 } })
-  map.addLayer({ id: 'route-ahead', type: 'line', source: 'route-ahead', layout: lineLayout, paint: { 'line-color': theme === 'dark' ? '#22d3ee' : '#1d4ed8', 'line-width': 8 } })
+  map.addLayer({ id: 'route-ahead', type: 'line', source: 'route-ahead', layout: lineLayout, paint: { 'line-color': theme === 'dark' ? '#22d3ee' : '#0670b3', 'line-width': 8 } })
   updateRouteLayers()
 }
 

@@ -36,11 +36,12 @@ async function submit() {
     <!-- Brand panel (desktop) -->
     <section class="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-primary-700 p-10 text-white lg:flex">
       <div class="flex items-center gap-3">
-        <img src="/icon.svg" alt="" class="h-10 w-10 rounded-lg ring-1 ring-white/20" />
-        <span class="font-semibold">Campus Navigator</span>
+        <img src="/tcc-logo.png" alt="Talisay City College logo" class="h-12 w-12 rounded-full bg-white ring-2 ring-white/30" />
+        <span class="leading-tight"><span class="block font-semibold">TCC Campus Navigator</span><span class="block text-sm text-primary-100">Talisay City College</span></span>
       </div>
       <div class="max-w-md">
         <h1 class="text-3xl leading-tight font-semibold">Keep the campus map accurate, so every visitor finds their way.</h1>
+        <span class="mt-4 block h-1 w-12 rounded-full bg-accent-500" aria-hidden="true" />
         <ul class="mt-8 space-y-4 text-primary-100">
           <li class="flex gap-3"><AppIcon name="building" class="mt-0.5 text-white" />Place buildings and list their floors and rooms</li>
           <li class="flex gap-3"><AppIcon name="route" class="mt-0.5 text-white" />Draw walkways for shortest-route directions</li>
@@ -54,8 +55,8 @@ async function submit() {
     <section class="flex flex-1 items-center justify-center px-4 py-10">
       <div class="w-full max-w-sm">
         <div class="mb-8 flex items-center gap-3 lg:hidden">
-          <img src="/icon.svg" alt="" class="h-10 w-10 rounded-lg" />
-          <span class="font-semibold">Campus Navigator</span>
+          <img src="/tcc-logo.png" alt="Talisay City College logo" class="h-11 w-11 rounded-full" />
+          <span class="leading-tight"><span class="block font-semibold">TCC Campus Navigator</span><span class="block text-sm text-ink-muted">Talisay City College</span></span>
         </div>
         <h2 class="text-2xl font-semibold tracking-tight">Sign in to the admin console</h2>
         <p class="mt-1 text-sm text-ink-muted">Use the admin account created for your campus.</p>

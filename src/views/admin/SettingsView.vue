@@ -16,7 +16,7 @@ const defaults = () => ({
   url: isLocal ? LIVE_URL : `${location.origin}/`,
   title: 'New on campus?',
   subtitle: 'Scan to find any building, office or room',
-  footer: 'Smart Campus Navigator',
+  footer: 'Talisay City College',
 })
 
 function load() {
@@ -89,18 +89,48 @@ function downloadSvg() {
   save(new Blob([svg.value], { type: 'image/svg+xml' }), 'campus-qr-code.svg')
   toast('QR code downloaded (SVG). Stays sharp at any size.')
 }
+// The school logo for print (full resolution of the source file).
+const LOGO_PRINT = '/tcc-logo-print.png'
+async function loadLogo() {
+  const img = new Image()
+  img.src = LOGO_PRINT
+  try {
+    await img.decode()
+    return img
+  } catch {
+    return null // print without the logo rather than fail
+  }
+}
+async function logoDataUrl() {
+  try {
+    const blob = await (await fetch(LOGO_PRINT)).blob()
+    return await new Promise((resolve) => {
+      const r = new FileReader()
+      r.onload = () => resolve(r.result)
+      r.onerror = () => resolve('')
+      r.readAsDataURL(blob)
+    })
+  } catch {
+    return ''
+  }
+}
+
 const downloadBanner = () =>
   task('banner', async () => {
     const data = { ...form.value, shortUrl: shortUrl.value }
-    const blob = await bannerPng(data, 3600).catch(() => bannerPng(data, 2400)) // phones have a canvas size limit
+    const logo = await loadLogo()
+    const blob = await bannerPng(data, 3600, logo).catch(() => bannerPng(data, 2400, logo)) // phones have a canvas size limit
     save(blob, 'campus-qr-banner.png')
     toast('Banner design downloaded (2 × 3 ft at 150 dpi)')
   })
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-function printPoster() {
-  const w = window.open('', '_blank')
+async function printPoster() {
+  const w = window.open('', '_blank') // open inside the tap, or pop-up blockers stop it
   if (!w) return toast.error('Allow pop-ups for this site to print the poster')
+  w.document.write('<p style="font-family:sans-serif;padding:2rem">Preparing the poster…</p>')
+  const logo = await logoDataUrl() // embedded so it prints even offline
+  w.document.open()
   const f = form.value
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Campus QR poster</title>
 <style>
@@ -108,18 +138,22 @@ function printPoster() {
   * { box-sizing: border-box }
   body { margin: 0; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0f172a }
   .poster { width: 210mm; height: 297mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20mm }
-  .badge { background: #1d4ed8; color: #fff; border-radius: 999px; padding: 3mm 7mm; font-weight: 600; font-size: 14pt; letter-spacing: .02em }
-  h1 { font-size: 40pt; line-height: 1.1; margin: 10mm 0 4mm }
-  p.sub { font-size: 18pt; color: #475569; margin: 0 0 12mm }
-  .qr { width: 125mm; height: 125mm; padding: 4mm; border: 1.2mm solid #1d4ed8; border-radius: 6mm }
+  .logo { width: 34mm; height: 34mm; margin-bottom: 6mm }
+  .badge { background: #055a8f; color: #fff; border-radius: 999px; padding: 3mm 7mm; font-weight: 600; font-size: 14pt; letter-spacing: .02em }
+  h1 { font-size: 40pt; line-height: 1.1; margin: 8mm 0 0; color: #272b89 }
+  .rule { width: 18mm; height: 1.6mm; border-radius: 1mm; background: #e7a033; margin: 5mm 0 5mm }
+  p.sub { font-size: 18pt; color: #475569; margin: 0 0 10mm }
+  .qr { width: 112mm; height: 112mm; padding: 4mm; border: 1.2mm solid #0692e4; border-radius: 6mm }
   .qr svg { width: 100%; height: 100% }
-  .steps { display: flex; gap: 8mm; margin-top: 12mm; font-size: 13pt; color: #334155 }
-  .steps b { display: inline-flex; width: 8mm; height: 8mm; border-radius: 50%; background: #dbeafe; color: #1d4ed8; align-items: center; justify-content: center; margin-right: 2mm }
+  .steps { display: flex; gap: 8mm; margin-top: 10mm; font-size: 13pt; color: #334155 }
+  .steps b { display: inline-flex; width: 8mm; height: 8mm; border-radius: 50%; background: #d6eefc; color: #055a8f; align-items: center; justify-content: center; margin-right: 2mm }
   .url { margin-top: 10mm; font-size: 12pt; color: #64748b }
   .foot { margin-top: 3mm; font-weight: 600; font-size: 13pt }
 </style></head><body><div class="poster">
+  ${logo ? `<img class="logo" src="${logo}" alt="Talisay City College logo">` : ''}
   <span class="badge">Campus map &amp; directions</span>
   <h1>${esc(f.title)}</h1>
+  <div class="rule"></div>
   <p class="sub">${esc(f.subtitle)}</p>
   <div class="qr">${svg.value}</div>
   <div class="steps"><span><b>1</b>Open your camera</span><span><b>2</b>Scan the code</span><span><b>3</b>Search &amp; go</span></div>
@@ -185,15 +219,17 @@ function reset() {
         <!-- Poster preview -->
         <div>
           <p class="mb-2 text-sm font-medium text-ink-soft">Preview</p>
-          <div class="mx-auto flex aspect-[210/297] max-w-[320px] flex-col items-center justify-center rounded-lg bg-white p-5 text-center text-slate-900 shadow-md ring-1 ring-line">
+          <div class="mx-auto flex aspect-[210/297] max-w-[320px] flex-col items-center justify-center rounded-lg bg-surface p-5 text-center text-ink shadow-md ring-1 ring-line">
+            <img src="/tcc-logo.png" alt="" class="mb-2 h-10 w-10 rounded-full" />
             <span class="rounded-full bg-primary-700 px-2.5 py-1 text-[10px] font-semibold text-white">Campus map &amp; directions</span>
-            <p class="mt-3 text-xl leading-tight font-bold">{{ form.title }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ form.subtitle }}</p>
-            <div class="mt-4 w-[62%] rounded-lg border-[3px] border-primary-700 p-1">
+            <p class="mt-2 text-xl leading-tight font-bold text-navy">{{ form.title }}</p>
+            <span class="mt-1.5 block h-0.5 w-6 rounded-full bg-accent-500" aria-hidden="true" />
+            <p class="mt-1.5 text-xs text-ink-soft">{{ form.subtitle }}</p>
+            <div class="mt-3 w-[56%] rounded-lg border-[3px] border-primary-500 p-1">
               <div v-if="svg" class="[&>svg]:block [&>svg]:h-auto [&>svg]:w-full" v-html="svg" />
               <div v-else class="flex aspect-square items-center justify-center text-xs text-danger-600">Fix the link</div>
             </div>
-            <p class="mt-3 text-[10px] text-slate-500">or open {{ shortUrl }}</p>
+            <p class="mt-3 text-[10px] text-ink-muted">or open {{ shortUrl }}</p>
             <p class="mt-0.5 text-[11px] font-semibold">{{ form.footer }}</p>
           </div>
         </div>

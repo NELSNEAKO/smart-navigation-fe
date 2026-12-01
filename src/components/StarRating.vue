@@ -25,8 +25,8 @@ function onKey(e, n) {
 
 <template>
   <!-- Display -->
-  <span v-if="!input" class="inline-flex items-center gap-0.5 text-warning-600" role="img" :aria-label="`${model} out of 5 stars`">
-    <AppIcon v-for="n in 5" :key="n" name="star" :size="size" :filled="n <= model" :class="n <= model ? '' : 'text-line'" />
+  <span v-if="!input" class="inline-flex items-center gap-0.5 text-accent-600" role="img" :aria-label="`${model} out of 5 stars`">
+    <AppIcon v-for="n in 5" :key="n" name="star" :size="size" :filled="n <= model" :class="n <= model ? '' : 'text-ink-muted/40'" />
   </span>
 
   <!-- Input -->
@@ -41,7 +41,7 @@ function onKey(e, n) {
         :aria-label="`${n} star${n === 1 ? '' : 's'}: ${LABELS[n]}`"
         :tabindex="model === n || (!model && n === 1) ? 0 : -1"
         class="flex h-11 w-11 items-center justify-center rounded-full transition-transform focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
-        :class="n <= model ? 'text-warning-600' : 'text-line hover:text-warning-600/60'"
+        :class="n <= model ? 'text-accent-600' : 'text-ink-muted/40 hover:text-accent-600/70'"
         @click="model = n"
         @keydown="onKey($event, n)"
       >

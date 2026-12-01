@@ -1,6 +1,7 @@
 <script setup>
 // Leaflet map locked to the campus. Draws buildings, the visitor's position and a route.
 // Admin screens add their own layers through the `ready` event (they get the Leaflet map).
+import { BRAND } from '../lib/brand'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
 import { FALLBACK_CENTER, FALLBACK_ZOOM, BOUNDS_PADDING_DEG, TILE_URL, TILE_ATTRIBUTION } from '../lib/campus'
@@ -102,7 +103,7 @@ function drawMask() {
   layers.mask = null
   if (!area.value || drawn.value) return
   const ring = circleRing(area.value).map((p) => [p.lat, p.lng])
-  layers.mask = L.polyline(ring, { pane: 'campusMask', color: '#1d4ed8', weight: 2, opacity: 0.7, dashArray: '6 6', interactive: false }).addTo(map)
+  layers.mask = L.polyline(ring, { pane: 'campusMask', color: BRAND.blue, weight: 2, opacity: 0.7, dashArray: '6 6', interactive: false }).addTo(map)
 }
 
 // Street tiles only when not showing the drawn campus map (or as the admin's tracing guide).
@@ -215,7 +216,7 @@ function drawBuildings() {
         radius: active ? 11 : 8,
         color: '#fff',
         weight: 2,
-        fillColor: active ? '#dc2626' : '#1d4ed8',
+        fillColor: active ? BRAND.danger : BRAND.blue,
         fillOpacity: 1,
       })
         .bindTooltip(b.name, { permanent: true, direction: 'top', offset: [0, -8], className: 'text-xs' })
@@ -233,8 +234,8 @@ function drawUser() {
   const p = props.userPos
   if (!p) return
   layers.user = L.layerGroup([
-    L.circle([p.lat, p.lng], { radius: Math.min(p.accuracy || 0, 100), color: '#2563eb', weight: 1, fillOpacity: 0.12 }),
-    L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }),
+    L.circle([p.lat, p.lng], { radius: Math.min(p.accuracy || 0, 100), color: BRAND.logoBlue, weight: 1, fillOpacity: 0.12 }),
+    L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 3, fillColor: BRAND.logoBlue, fillOpacity: 1 }),
   ]).addTo(map)
 }
 
@@ -256,7 +257,7 @@ function drawRoute() {
   const latlngs = props.route.map((p) => [p.lat, p.lng])
   layers.route = L.layerGroup([
     L.polyline(latlngs, { color: '#fff', weight: 9, opacity: 0.9 }),
-    L.polyline(latlngs, { color: '#2563eb', weight: 5 }),
+    L.polyline(latlngs, { color: BRAND.blue, weight: 5 }),
   ]).addTo(map)
   // Zoom to the route once per destination, not on every GPS update.
   const end = latlngs[latlngs.length - 1].join(',')

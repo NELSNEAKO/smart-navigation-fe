@@ -112,8 +112,11 @@ function eventWhen(ev) {
 
       <div class="relative mx-auto flex max-w-xl items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <img src="/icon.svg" alt="" class="h-9 w-9 rounded-lg ring-1 ring-white/25" />
-          <span class="text-sm font-semibold">Campus Navigator</span>
+          <img src="/tcc-logo.png" alt="Talisay City College logo" class="h-10 w-10 rounded-full bg-white ring-2 ring-white/30" />
+          <span class="leading-tight">
+            <span class="block text-sm font-semibold">TCC Campus Navigator</span>
+            <span class="block text-xs text-primary-100">Talisay City College</span>
+          </span>
         </div>
         <RouterLink to="/map" class="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-medium hover:bg-white/25">
           <AppIcon name="map" :size="16" /> Map
@@ -123,6 +126,7 @@ function eventWhen(ev) {
       <div class="relative mx-auto mt-8 max-w-xl">
         <p class="text-sm font-medium text-primary-100">{{ greeting }}, welcome to campus</p>
         <h1 class="mt-1 text-3xl leading-tight font-semibold tracking-tight">Where do you want to go?</h1>
+        <span class="mt-3 block h-1 w-12 rounded-full bg-accent-500" aria-hidden="true" />
       </div>
     </section>
 
