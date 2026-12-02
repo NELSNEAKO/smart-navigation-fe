@@ -3,7 +3,7 @@
 // the visitor's location comes from phone GPS, not from the QR code.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { qrSvg, qrPng, bannerPng } from '../../lib/qrPoster'
-import { rollupPng } from '../../lib/rollupBanner'
+import { rollupPng, BANNER_PRESETS, DEFAULT_BANNER_SIZE, bannerPixels, bannerSizeProblem } from '../../lib/rollupBanner'
 import { toast } from '../../lib/feedback'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import PageHeader from '../../components/ui/PageHeader.vue'
@@ -18,11 +18,13 @@ const defaults = () => ({
   title: 'New on campus?',
   subtitle: 'Scan to find any building, office or room',
   footer: 'Talisay City College',
+  size: { ...DEFAULT_BANNER_SIZE }, // banner print size (preset or custom), remembered on this device
 })
 
 function load() {
   try {
-    return { ...defaults(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}')
+    return { ...defaults(), ...saved, size: { ...DEFAULT_BANNER_SIZE, ...(saved.size || {}) } }
   } catch {
     return defaults()
   }
@@ -132,14 +134,32 @@ const downloadBanner = () =>
     toast('Banner design downloaded (2 × 3 ft at 150 dpi)')
   })
 
-// Roll-up banner (80 × 200 cm): full size for the printer, and a small live preview.
+// Tall banner at any print size: a preset (36 × 72 in by default) or a custom width × height.
+const DPI_OPTIONS = [
+  { value: 72, label: '72 dpi (smaller file)' },
+  { value: 100, label: '100 dpi (recommended)' },
+  { value: 150, label: '150 dpi (sharpest)' },
+]
+const presetOptions = [...BANNER_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: 'Custom size…' }]
+function choosePreset(id) {
+  const p = BANNER_PRESETS.find((x) => x.id === id)
+  form.value.size = p ? { ...form.value.size, preset: p.id, w: p.w, h: p.h, unit: p.unit } : { ...form.value.size, preset: 'custom' }
+}
+const size = computed(() => form.value.size)
+const sizeLabel = computed(() => `${+size.value.w} × ${+size.value.h} ${size.value.unit}`)
+const sizeProblem = computed(() => bannerSizeProblem({ w: +size.value.w, h: +size.value.h }))
+const pixels = computed(() => (sizeProblem.value ? null : bannerPixels({ w: +size.value.w, h: +size.value.h, unit: size.value.unit, dpi: +size.value.dpi })))
+
 const downloadRollup = () =>
   task('rollup', async () => {
+    if (sizeProblem.value) return toast.error(sizeProblem.value)
     const data = { ...form.value, shortUrl: shortUrl.value }
     const logo = await loadLogo()
-    const blob = await rollupPng(data, 3024, logo).catch(() => rollupPng(data, 1600, logo)) // phones have a canvas size limit
-    save(blob, 'tcc-rollup-banner-80x200cm.png')
-    toast('Roll-up banner downloaded (80 × 200 cm)')
+    const px = pixels.value
+    // Phones have a lower canvas limit: retry at a third of the size before giving up.
+    const blob = await rollupPng(data, px, logo).catch(() => rollupPng(data, { width: Math.round(px.width / 3), height: Math.round(px.height / 3) }, logo))
+    save(blob, `tcc-banner-${+size.value.w}x${+size.value.h}${size.value.unit}.png`)
+    toast(`Banner downloaded (${sizeLabel.value})`)
   })
 
 const rollupPreview = ref('')
@@ -149,7 +169,10 @@ async function renderPreview() {
   if (urlError.value) return
   previewLogo ??= await loadLogo()
   try {
-    const blob = await rollupPng({ ...form.value, shortUrl: shortUrl.value }, 480, previewLogo)
+    if (sizeProblem.value) return
+    const w = 480
+    const ratio = (+size.value.h || 2) / (+size.value.w || 1)
+    const blob = await rollupPng({ ...form.value, shortUrl: shortUrl.value }, { width: w, height: Math.round(w * ratio) }, previewLogo)
     if (rollupPreview.value) URL.revokeObjectURL(rollupPreview.value)
     rollupPreview.value = URL.createObjectURL(blob)
   } catch {
@@ -237,8 +260,22 @@ function reset() {
 
           <div class="space-y-3 border-t border-line pt-4">
             <p class="text-sm font-semibold text-ink">For a banner or tarpaulin</p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <UiField :model-value="size.preset" as="select" label="Banner size" :options="presetOptions" @update:model-value="choosePreset" />
+              <UiField v-model.number="form.size.dpi" as="select" label="Print resolution" :options="DPI_OPTIONS" />
+            </div>
+            <div v-if="size.preset === 'custom'" class="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+              <UiField v-model.number="form.size.w" type="number" label="Width" min="1" step="any" />
+              <UiField v-model.number="form.size.h" type="number" label="Height" min="1" step="any" />
+              <UiField v-model="form.size.unit" as="select" label="Unit" :options="[{ value: 'in', label: 'inches' }, { value: 'cm', label: 'cm' }]" />
+            </div>
+            <p v-if="sizeProblem" class="text-sm text-danger-600" role="alert">{{ sizeProblem }}</p>
+            <p v-else class="text-sm text-ink-muted">
+              Downloads at <b class="font-medium text-ink tabular-nums">{{ pixels.width }} × {{ pixels.height }} px</b> ({{ pixels.dpi }} dpi) = exactly {{ sizeLabel }} when printed at 100%.
+              <span v-if="pixels.note" class="block text-warning-600">{{ pixels.note }}</span>
+            </p>
             <div class="flex flex-wrap gap-2">
-              <UiButton icon="download" :disabled="!svg" :loading="busy === 'rollup'" @click="downloadRollup">Roll-up banner 80 × 200 cm (PNG)</UiButton>
+              <UiButton icon="download" :disabled="!svg || !!sizeProblem" :loading="busy === 'rollup'" @click="downloadRollup">Banner {{ sizeLabel }} (PNG)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'banner'" @click="downloadBanner">Banner 2 × 3 ft (PNG)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" @click="downloadSvg">QR only (SVG, any size)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'big'" @click="downloadPng(6000, 'big')">QR only (PNG 6000 px)</UiButton>
@@ -255,7 +292,7 @@ function reset() {
           <ul class="space-y-1.5 rounded-lg bg-canvas p-3 text-sm text-ink-soft">
             <li><b class="font-medium text-ink">Built for outdoors:</b> high error correction, so it still scans when up to 30% is dirty, faded or folded. Pure black on white with the standard white border.</li>
             <li><b class="font-medium text-ink">Size by distance:</b> the QR code should be at least <b class="font-medium text-ink">1/10 of the scanning distance</b>. Read from 3 m away → at least 30 cm wide; from 5 m → 50 cm.</li>
-            <li><b class="font-medium text-ink">Roll-up banner</b>: 3024 × 7560 px, exactly 80 × 200 cm at 96 dpi (standard roll-up stand). Tell the printer to print it at 100%.</li>
+            <li><b class="font-medium text-ink">Banner</b>: pick a ready-made size (36 × 72 in tarpaulin, 80 × 200 cm roll-up…) or <b class="font-medium text-ink">Custom size</b> for any tall banner; the layout adapts. Tell the printer to print it at 100%.</li>
             <li><b class="font-medium text-ink">Banner 2 × 3 ft</b>: 3600 × 5400 px at 150 dpi. The printer can enlarge it for a bigger tarp.</li>
             <li><b class="font-medium text-ink">QR only (SVG)</b>: give this to the printer if they make their own layout. It stays sharp at any size.</li>
             <li>Ask for <b class="font-medium text-ink">matte</b> tarpaulin if possible (glossy reflects sunlight), don't let the printer change the colours or crop the white border, and <b class="font-medium text-ink">scan the printed proof</b> before the full run.</li>
@@ -266,10 +303,10 @@ function reset() {
         <!-- Previews -->
         <div class="space-y-6">
           <div>
-            <p class="mb-2 text-sm font-medium text-ink-soft">Roll-up banner preview</p>
-            <div class="mx-auto aspect-[2/5] max-w-[200px] overflow-hidden rounded-lg bg-canvas shadow-md ring-1 ring-line">
+            <p class="mb-2 text-sm font-medium text-ink-soft">Banner preview · {{ sizeLabel }}</p>
+            <div class="mx-auto max-w-[200px] overflow-hidden rounded-lg bg-canvas shadow-md ring-1 ring-line" :style="{ aspectRatio: sizeProblem ? '2 / 5' : `${+size.w} / ${+size.h}` }">
               <img v-if="rollupPreview" :src="rollupPreview" alt="Preview of the roll-up banner" class="block h-full w-full" />
-              <div v-else class="flex h-full items-center justify-center text-xs text-ink-muted">{{ urlError ? 'Fix the link' : 'Drawing…' }}</div>
+              <div v-else class="flex h-full items-center justify-center text-xs text-ink-muted">{{ urlError ? 'Fix the link' : sizeProblem ? 'Fix the size' : 'Drawing…' }}</div>
             </div>
           </div>
         <div>
