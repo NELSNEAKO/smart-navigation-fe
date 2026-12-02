@@ -3,6 +3,7 @@
 // the visitor's location comes from phone GPS, not from the QR code.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { qrSvg, qrPng, bannerPng } from '../../lib/qrPoster'
+import { bannerPdf, pdfSizeProblem } from '../../lib/bannerPdf'
 import { rollupPng, BANNER_PRESETS, DEFAULT_BANNER_SIZE, bannerPixels, bannerSizeProblem } from '../../lib/rollupBanner'
 import { toast } from '../../lib/feedback'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -150,16 +151,29 @@ const sizeLabel = computed(() => `${+size.value.w} × ${+size.value.h} ${size.va
 const sizeProblem = computed(() => bannerSizeProblem({ w: +size.value.w, h: +size.value.h }))
 const pixels = computed(() => (sizeProblem.value ? null : bannerPixels({ w: +size.value.w, h: +size.value.h, unit: size.value.unit, dpi: +size.value.dpi })))
 
+async function makeBannerPng() {
+  const data = { ...form.value, shortUrl: shortUrl.value }
+  const logo = await loadLogo()
+  const px = pixels.value
+  // Phones have a lower canvas limit: retry at a third of the size before giving up.
+  return rollupPng(data, px, logo).catch(() => rollupPng(data, { width: Math.round(px.width / 3), height: Math.round(px.height / 3) }, logo))
+}
+const bannerFileName = (ext) => `tcc-banner-${+size.value.w}x${+size.value.h}${size.value.unit}.${ext}`
+const pdfProblem = computed(() => (sizeProblem.value ? '' : pdfSizeProblem({ w: +size.value.w, h: +size.value.h, unit: size.value.unit })))
+
 const downloadRollup = () =>
   task('rollup', async () => {
     if (sizeProblem.value) return toast.error(sizeProblem.value)
-    const data = { ...form.value, shortUrl: shortUrl.value }
-    const logo = await loadLogo()
-    const px = pixels.value
-    // Phones have a lower canvas limit: retry at a third of the size before giving up.
-    const blob = await rollupPng(data, px, logo).catch(() => rollupPng(data, { width: Math.round(px.width / 3), height: Math.round(px.height / 3) }, logo))
-    save(blob, `tcc-banner-${+size.value.w}x${+size.value.h}${size.value.unit}.png`)
-    toast(`Banner downloaded (${sizeLabel.value})`)
+    save(await makeBannerPng(), bannerFileName('png'))
+    toast(`Banner downloaded (${sizeLabel.value}, PNG)`)
+  })
+// Same image in a PDF whose page is exactly the banner size, for printers that ask for PDF.
+const downloadRollupPdf = () =>
+  task('rollup-pdf', async () => {
+    if (sizeProblem.value) return toast.error(sizeProblem.value)
+    const pdf = await bannerPdf(await makeBannerPng(), { w: +size.value.w, h: +size.value.h, unit: size.value.unit }, { title: `TCC banner ${sizeLabel.value}` })
+    save(pdf, bannerFileName('pdf'))
+    toast(`Banner downloaded (${sizeLabel.value}, PDF)`)
   })
 
 const rollupPreview = ref('')
@@ -273,9 +287,11 @@ function reset() {
             <p v-else class="text-sm text-ink-muted">
               Downloads at <b class="font-medium text-ink tabular-nums">{{ pixels.width }} × {{ pixels.height }} px</b> ({{ pixels.dpi }} dpi) = exactly {{ sizeLabel }} when printed at 100%.
               <span v-if="pixels.note" class="block text-warning-600">{{ pixels.note }}</span>
+              <span v-if="pdfProblem" class="block text-warning-600">{{ pdfProblem }}</span>
             </p>
             <div class="flex flex-wrap gap-2">
               <UiButton icon="download" :disabled="!svg || !!sizeProblem" :loading="busy === 'rollup'" @click="downloadRollup">Banner {{ sizeLabel }} (PNG)</UiButton>
+              <UiButton variant="secondary" icon="download" :disabled="!svg || !!sizeProblem || !!pdfProblem" :title="pdfProblem || undefined" :loading="busy === 'rollup-pdf'" @click="downloadRollupPdf">PDF</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'banner'" @click="downloadBanner">Banner 2 × 3 ft (PNG)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" @click="downloadSvg">QR only (SVG, any size)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'big'" @click="downloadPng(6000, 'big')">QR only (PNG 6000 px)</UiButton>
@@ -293,6 +309,7 @@ function reset() {
             <li><b class="font-medium text-ink">Built for outdoors:</b> high error correction, so it still scans when up to 30% is dirty, faded or folded. Pure black on white with the standard white border.</li>
             <li><b class="font-medium text-ink">Size by distance:</b> the QR code should be at least <b class="font-medium text-ink">1/10 of the scanning distance</b>. Read from 3 m away → at least 30 cm wide; from 5 m → 50 cm.</li>
             <li><b class="font-medium text-ink">Banner</b>: pick a ready-made size (36 × 72 in tarpaulin, 80 × 200 cm roll-up…) or <b class="font-medium text-ink">Custom size</b> for any tall banner; the layout adapts. Tell the printer to print it at 100%.</li>
+            <li><b class="font-medium text-ink">PNG or PDF?</b> Most tarpaulin shops take the PNG. Use the <b class="font-medium text-ink">PDF</b> if they ask for one: the same image on a page that is exactly the banner size, so it can't be scaled wrong.</li>
             <li><b class="font-medium text-ink">Banner 2 × 3 ft</b>: 3600 × 5400 px at 150 dpi. The printer can enlarge it for a bigger tarp.</li>
             <li><b class="font-medium text-ink">QR only (SVG)</b>: give this to the printer if they make their own layout. It stays sharp at any size.</li>
             <li>Ask for <b class="font-medium text-ink">matte</b> tarpaulin if possible (glossy reflects sunlight), don't let the printer change the colours or crop the white border, and <b class="font-medium text-ink">scan the printed proof</b> before the full run.</li>
