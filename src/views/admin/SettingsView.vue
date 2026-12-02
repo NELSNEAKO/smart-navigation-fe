@@ -1,8 +1,9 @@
 <script setup>
 // Settings: the campus QR code. Scanning it only opens this website (the home screen);
 // the visitor's location comes from phone GPS, not from the QR code.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { qrSvg, qrPng, bannerPng } from '../../lib/qrPoster'
+import { rollupPng } from '../../lib/rollupBanner'
 import { toast } from '../../lib/feedback'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import PageHeader from '../../components/ui/PageHeader.vue'
@@ -91,15 +92,22 @@ function downloadSvg() {
 }
 // The school logo for print (full resolution of the source file).
 const LOGO_PRINT = '/tcc-logo-print.png'
-async function loadLogo() {
-  const img = new Image()
-  img.src = LOGO_PRINT
-  try {
-    await img.decode()
+// Load and error events, not img.decode(): decode() can stay pending in some browsers,
+// which froze the download. Never wait more than 5 s; print without the logo rather than hang.
+let logoPromise = null
+function loadLogo() {
+  logoPromise ??= new Promise((resolve) => {
+    const img = new Image()
+    const done = (ok) => resolve(ok && img.naturalWidth ? img : null)
+    img.onload = () => done(true)
+    img.onerror = () => done(false)
+    setTimeout(() => done(img.complete), 5000)
+    img.src = LOGO_PRINT
+  }).then((img) => {
+    if (!img) logoPromise = null // try again next time
     return img
-  } catch {
-    return null // print without the logo rather than fail
-  }
+  })
+  return logoPromise
 }
 async function logoDataUrl() {
   try {
@@ -123,6 +131,43 @@ const downloadBanner = () =>
     save(blob, 'campus-qr-banner.png')
     toast('Banner design downloaded (2 × 3 ft at 150 dpi)')
   })
+
+// Roll-up banner (80 × 200 cm): full size for the printer, and a small live preview.
+const downloadRollup = () =>
+  task('rollup', async () => {
+    const data = { ...form.value, shortUrl: shortUrl.value }
+    const logo = await loadLogo()
+    const blob = await rollupPng(data, 3024, logo).catch(() => rollupPng(data, 1600, logo)) // phones have a canvas size limit
+    save(blob, 'tcc-rollup-banner-80x200cm.png')
+    toast('Roll-up banner downloaded (80 × 200 cm)')
+  })
+
+const rollupPreview = ref('')
+let previewTimer = null
+let previewLogo = null
+async function renderPreview() {
+  if (urlError.value) return
+  previewLogo ??= await loadLogo()
+  try {
+    const blob = await rollupPng({ ...form.value, shortUrl: shortUrl.value }, 480, previewLogo)
+    if (rollupPreview.value) URL.revokeObjectURL(rollupPreview.value)
+    rollupPreview.value = URL.createObjectURL(blob)
+  } catch {
+    /* preview only */
+  }
+}
+watch(
+  form,
+  () => {
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(renderPreview, 300) // wait until typing pauses
+  },
+  { deep: true, immediate: true },
+)
+onBeforeUnmount(() => {
+  clearTimeout(previewTimer)
+  if (rollupPreview.value) URL.revokeObjectURL(rollupPreview.value)
+})
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 async function printPoster() {
@@ -193,7 +238,8 @@ function reset() {
           <div class="space-y-3 border-t border-line pt-4">
             <p class="text-sm font-semibold text-ink">For a banner or tarpaulin</p>
             <div class="flex flex-wrap gap-2">
-              <UiButton icon="download" :disabled="!svg" :loading="busy === 'banner'" @click="downloadBanner">Banner design (PNG)</UiButton>
+              <UiButton icon="download" :disabled="!svg" :loading="busy === 'rollup'" @click="downloadRollup">Roll-up banner 80 × 200 cm (PNG)</UiButton>
+              <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'banner'" @click="downloadBanner">Banner 2 × 3 ft (PNG)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" @click="downloadSvg">QR only (SVG, any size)</UiButton>
               <UiButton variant="secondary" icon="download" :disabled="!svg" :loading="busy === 'big'" @click="downloadPng(6000, 'big')">QR only (PNG 6000 px)</UiButton>
             </div>
@@ -209,16 +255,25 @@ function reset() {
           <ul class="space-y-1.5 rounded-lg bg-canvas p-3 text-sm text-ink-soft">
             <li><b class="font-medium text-ink">Built for outdoors:</b> high error correction, so it still scans when up to 30% is dirty, faded or folded. Pure black on white with the standard white border.</li>
             <li><b class="font-medium text-ink">Size by distance:</b> the QR code should be at least <b class="font-medium text-ink">1/10 of the scanning distance</b>. Read from 3 m away → at least 30 cm wide; from 5 m → 50 cm.</li>
-            <li><b class="font-medium text-ink">Banner design (PNG)</b>: the whole layout, 3600 × 5400 px (2 × 3 ft at 150 dpi). The printer can enlarge it for a bigger tarp.</li>
+            <li><b class="font-medium text-ink">Roll-up banner</b>: 3024 × 7560 px, exactly 80 × 200 cm at 96 dpi (standard roll-up stand). Tell the printer to print it at 100%.</li>
+            <li><b class="font-medium text-ink">Banner 2 × 3 ft</b>: 3600 × 5400 px at 150 dpi. The printer can enlarge it for a bigger tarp.</li>
             <li><b class="font-medium text-ink">QR only (SVG)</b>: give this to the printer if they make their own layout. It stays sharp at any size.</li>
             <li>Ask for <b class="font-medium text-ink">matte</b> tarpaulin if possible (glossy reflects sunlight), don't let the printer change the colours or crop the white border, and <b class="font-medium text-ink">scan the printed proof</b> before the full run.</li>
           </ul>
           <button type="button" class="text-sm font-medium text-ink-muted hover:text-ink" @click="reset">Reset to default</button>
         </div>
 
-        <!-- Poster preview -->
+        <!-- Previews -->
+        <div class="space-y-6">
+          <div>
+            <p class="mb-2 text-sm font-medium text-ink-soft">Roll-up banner preview</p>
+            <div class="mx-auto aspect-[2/5] max-w-[200px] overflow-hidden rounded-lg bg-canvas shadow-md ring-1 ring-line">
+              <img v-if="rollupPreview" :src="rollupPreview" alt="Preview of the roll-up banner" class="block h-full w-full" />
+              <div v-else class="flex h-full items-center justify-center text-xs text-ink-muted">{{ urlError ? 'Fix the link' : 'Drawing…' }}</div>
+            </div>
+          </div>
         <div>
-          <p class="mb-2 text-sm font-medium text-ink-soft">Preview</p>
+          <p class="mb-2 text-sm font-medium text-ink-soft">A4 poster preview</p>
           <div class="mx-auto flex aspect-[210/297] max-w-[320px] flex-col items-center justify-center rounded-lg bg-surface p-5 text-center text-ink shadow-md ring-1 ring-line">
             <img src="/tcc-logo.png" alt="" class="mb-2 h-10 w-10 rounded-full" />
             <span class="rounded-full bg-primary-700 px-2.5 py-1 text-[10px] font-semibold text-white">Campus map &amp; directions</span>
@@ -232,6 +287,7 @@ function reset() {
             <p class="mt-3 text-[10px] text-ink-muted">or open {{ shortUrl }}</p>
             <p class="mt-0.5 text-[11px] font-semibold">{{ form.footer }}</p>
           </div>
+        </div>
         </div>
       </div>
     </section>

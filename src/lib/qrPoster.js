@@ -16,7 +16,7 @@ const FONT = 'Inter, Arial, Helvetica, sans-serif'
 export const qrSvg = (url) => QRCode.toString(url, { ...QR_OPTS, type: 'svg' }).then((s) => s.replace('<svg ', '<svg shape-rendering="crispEdges" '))
 
 /** Draw the QR code inside the square (x, y, size) on whole pixels. Returns the size actually used. */
-function drawQr(ctx, url, x, y, size) {
+export function drawQr(ctx, url, x, y, size) {
   const qr = QRCode.create(url, { errorCorrectionLevel: QR_OPTS.errorCorrectionLevel })
   const n = qr.modules.size
   const total = n + QR_OPTS.margin * 2
@@ -31,7 +31,7 @@ function drawQr(ctx, url, x, y, size) {
   return { used, ox, oy, modules: n }
 }
 
-function toBlob(canvas) {
+export function toBlob(canvas) {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('This device could not create such a large image. Try on a computer.'))), 'image/png'))
 }
 
@@ -61,7 +61,7 @@ function wrap(ctx, text, maxWidth) {
   return lines
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
