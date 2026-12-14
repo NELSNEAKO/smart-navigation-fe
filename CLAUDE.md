@@ -4,7 +4,7 @@ Capstone project: a mobile-first web app (PWA) for navigating the TCC campus (ab
 
 This repo is the **Vue frontend only**. The Express + Prisma API lives in the sibling repo `smart-navigation-be` (hosted on Render).
 
-Budget is zero: free tiers only, no paid map API, no AI features. Routing is a plain shortest-path algorithm (Dijkstra) that runs in the browser.
+Budget is zero: free tiers only, no paid map API. The only AI feature is the optional campus guide chat (Groq free tier, via the backend); the app must work fully without it. Routing is a plain shortest-path algorithm (Dijkstra) that runs in the browser.
 
 ## Stack
 - Vue 3 (Vite, `<script setup>`), Tailwind CSS v4 (`@tailwindcss/vite`), Vue Router, Pinia, Leaflet, `vite-plugin-pwa`
@@ -80,6 +80,7 @@ vercel.json         /api rewrite to Render + SPA fallback
 - **Arrival:** with a target room, the top card shows the room, floor, How to find it, description and photos (room photos, else the floor's).
 - **Hidden buildings:** `building.hidden` (admin: Show to visitors switch; Overview card hides all "Building N" in one go). Store `places` = visible buildings, used for search, categories, popular, recent and "you're near". `MapCanvas visitor` draws hidden ones as plain outlines (no label, not tappable); the navigation style skips their labels. Health checks ignore hidden buildings.
 - **Feedback / reviews:** `components/FeedbackSheet.vue` (App.vue; open with `openFeedback(rating?)` from `lib/feedback-sheet.js`): stars (`components/StarRating.vue`, radiogroup with arrow keys), optional name, comment 3–1000, honeypot `website`; says approved reviews may be shown. Home: "What visitors say" (approved, `GET /api/feedback/public`, in CardSlider) + Leave feedback; Arrival: "How was finding your way?" stars open the sheet preset. Sent state remembered in localStorage (`campusnav.feedbackSent`). Admin **Feedback** (`views/admin/FeedbackView.vue`, sidebar + phone top-bar icon with unread badge from `lib/feedback-admin.js`): average, distribution, filters All/New/On home screen/1–2 stars (`?filter=`), Show on home screen / Remove, Delete with confirm; opening marks all seen.
+- **Campus guide (AI):** `components/AssistantSheet.vue` (App.vue; `openAssistant(question?)` / `assistant` state in `lib/assistant-sheet.js`). Home shows "Ask the campus guide" under the search only when `GET /api/assistant` says `enabled` (backend has `GROQ_API_KEY`). Chat in memory only (last 10 turns sent), suggestion chips, slow-server note after 5 s, errors with Try again. A reply with `place` shows a card: **Start navigation** (same `askLocation()` flow as PlaceView) and Details (→ PlaceView). The AI only picks the place; routing stays Dijkstra.
 - **Offline:** `components/OfflineBanner.vue` (App.vue) shows a top pill while offline (visitor: saved map; admin: changes won't save) and "Back online" + data refresh on reconnect.
 
 ## Key behaviour

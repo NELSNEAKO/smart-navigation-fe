@@ -14,6 +14,7 @@ import StartStatus from '../components/StartStatus.vue'
 import CardSlider from '../components/CardSlider.vue'
 import { coverOf } from '../lib/photos'
 import { recentPlaces, clearRecent } from '../lib/recent'
+import { assistant, checkAssistant, openAssistant } from '../lib/assistant-sheet'
 
 const map = useMapStore()
 const router = useRouter()
@@ -27,6 +28,7 @@ const reviewDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month:
 
 onMounted(async () => {
   map.initLocation() // follows GPS only if already allowed; we ask at Start navigation
+  checkAssistant() // shows the "Ask the campus guide" button only when the backend has it on
   ;[popular.value, reviews.value] = await Promise.all([getPopular(), getPublicFeedback()])
 })
 
@@ -152,6 +154,19 @@ function eventWhen(ev) {
           </button>
         </label>
         <div class="mt-3"><StartStatus /></div>
+        <button
+          v-if="assistant.enabled"
+          type="button"
+          class="mt-3 flex w-full items-center gap-3 rounded-xl bg-primary-50 px-4 py-3 text-left text-primary-700 active:bg-primary-100"
+          @click="openAssistant()"
+        >
+          <AppIcon name="sparkles" :size="20" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">Ask the campus guide</span>
+            <span class="block text-sm text-ink-soft">“Asa ang registrar?” · “Where is the CR?”</span>
+          </span>
+          <AppIcon name="chevron-right" :size="18" />
+        </button>
       </div>
 
       <!-- Loading / error -->

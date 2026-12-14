@@ -58,6 +58,10 @@ export const getPopular = () => request('/popular').catch(() => [])
 export const sendFeedback = (data) => request('/feedback', { method: 'POST', body: data })
 /** Approved reviews for the home screen. Empty list if unavailable. */
 export const getPublicFeedback = () => request('/feedback/public').catch(() => [])
+/** Campus guide (AI): { enabled }. Disabled if the backend can't be reached. */
+export const getAssistantStatus = () => request('/assistant').catch(() => ({ enabled: false }))
+/** Ask the campus guide. messages: [{ role: 'user' | 'assistant', content }] -> { reply, place } */
+export const askAssistant = (messages) => request('/assistant', { method: 'POST', body: { messages } })
 export const login = (email, password) => request('/auth/login', { method: 'POST', body: { email, password } })
 
 /** Fire-and-forget usage log; never blocks or breaks navigation. */
