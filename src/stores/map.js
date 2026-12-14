@@ -110,8 +110,17 @@ export const useMapStore = defineStore('map', () => {
   function onGpsError(err) {
     gpsErrorCode.value = err.code
     gpsError.value = err.code === 1 ? 'Location is blocked for this site.' : err.code === 2 ? "Your phone's location is turned off." : 'Could not get a GPS signal yet.'
-    if (err.code === 1) locationPermission.value = 'denied'
-    // Stop this watch so the next request starts a fresh one (a blocked watch never recovers).
+    if (err.code === 1) {
+      locationPermission.value = 'denied'
+      // A blocked watch never recovers: stop it so the next request starts a fresh one.
+      stopGps()
+    }
+    // Timeouts (3) and "unavailable" (2) are temporary: the browser keeps watching and sends
+    // the next reading when the signal is back, so keep the watch running. Stopping it here
+    // froze live navigation on the last reading after any 20 s without a fix.
+  }
+
+  function stopGps() {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId)
     watchId = null
   }
@@ -159,7 +168,9 @@ export const useMapStore = defineStore('map', () => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           onFix(pos)
-          startGps() // keep following
+          // Keep following with a fresh watch: an old one may have stalled while location was off.
+          stopGps()
+          startGps()
           resolve(true)
         },
         (err) => {
