@@ -24,7 +24,7 @@ const campus = useMapStore()
 const JOIN_RADIUS_M = 6 // recorded/averaged points this close to an existing point join it
 const SNAP_PX = 14 // clicks this close (in screen pixels) to a point use that point
 
-const mode = ref('select') // select | add | draw | link
+const mode = ref('select') // select | add | draw | link | erase
 const selectedId = ref(null) // node id, or 'new'
 const selectedEdgeId = ref(null)
 const linkFrom = ref(null)
@@ -38,7 +38,22 @@ const modes = [
   { id: 'add', label: 'Point', icon: 'plus', key: 'A' },
   { id: 'draw', label: 'Draw', icon: 'draw', key: 'D' },
   { id: 'link', label: 'Connect', icon: 'link', key: 'C' },
+  { id: 'erase', label: 'Delete', icon: 'trash', key: 'X' },
 ]
+
+// Delete mode: tap paths and points to mark them, then delete them all in one go.
+const markedEdges = ref([]) // edge ids
+const markedNodes = ref([]) // node ids
+const markedCount = computed(() => markedEdges.value.length + markedNodes.value.length)
+function toggleMark(list, id) {
+  const i = list.value.indexOf(id)
+  if (i === -1) list.value.push(id)
+  else list.value.splice(i, 1)
+}
+function clearMarks() {
+  markedEdges.value = []
+  markedNodes.value = []
+}
 
 // ---------------------------------------------------------------- Undo
 const history = ref([]) // [{ label, undo: async fn }]
@@ -226,6 +241,9 @@ const hint = computed(() => {
     return linkFrom.value ? `From ${pointName(linkFrom.value)}: click the next point. Esc to stop.` : 'Click two points to connect them with a path.'
   }
   if (mode.value === 'add') return 'Click the map where a gate, corner, junction or entrance is.'
+  if (mode.value === 'erase') {
+    return markedCount.value ? `${markedCount.value} marked. Tap more, or Delete them (Delete key). Tap again to unmark.` : 'Tap the paths and points you want to remove. They turn red.'
+  }
   return 'Click a point to edit it or a line to remove it. Drag the selected point to move it.'
 })
 
@@ -249,7 +267,7 @@ function draw() {
     const a = campus.nodeById.get(e.fromId)
     const b = campus.nodeById.get(e.toId)
     if (!a || !b) continue
-    const active = e.id === selectedEdgeId.value
+    const active = e.id === selectedEdgeId.value || markedEdges.value.includes(e.id)
     L.polyline(
       [
         [a.lat, a.lng],
@@ -260,7 +278,9 @@ function draw() {
       .bindTooltip(formatDistance(e.distanceM), { sticky: true })
       .on('click', (ev) => {
         L.DomEvent.stopPropagation(ev)
-        if (mode.value !== 'select' || rec.value.state !== 'idle') return
+        if (rec.value.state !== 'idle') return
+        if (mode.value === 'erase') return toggleMark(markedEdges, e.id)
+        if (mode.value !== 'select') return
         selectedEdgeId.value = e.id
         selectedId.value = null
         form.value = null
@@ -271,7 +291,7 @@ function draw() {
   for (const n of campus.nodes) {
     if (n.id === selectedId.value) continue // drawn as a draggable pin below
     const inDraft = draft.value.some((p) => p.id === n.id)
-    const color = n.id === linkFrom.value || inDraft ? COLORS.selected : n.buildingId ? COLORS.entrance : n.code ? COLORS.qr : COLORS.point
+    const color = n.id === linkFrom.value || inDraft || markedNodes.value.includes(n.id) ? COLORS.selected : n.buildingId ? COLORS.entrance : n.code ? COLORS.qr : COLORS.point
     const marker = L.circleMarker([n.lat, n.lng], { radius: n.code || n.buildingId ? 8 : 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
     if (n.label || n.code) marker.bindTooltip(n.label || n.code)
     marker.on('click', (ev) => {
@@ -320,6 +340,7 @@ function onReady(m) {
 }
 
 watch(() => [campus.nodes, campus.edges, selectedId.value, selectedEdgeId.value, linkFrom.value], draw)
+watch([markedEdges, markedNodes], draw, { deep: true })
 watch(() => form.value && [form.value.lat, form.value.lng], draw)
 watch(draft, draw, { deep: true })
 watch(() => [rec.value.state, rec.value.track.length, rec.value.last, recPreview.value], draw)
@@ -327,6 +348,7 @@ watch(mode, (m, old) => {
   linkFrom.value = null
   selectedEdgeId.value = null
   if (m !== 'select') clearSelection()
+  if (m !== 'erase') clearMarks()
   if (old === 'draw' && draft.value.length) draft.value = []
 })
 
@@ -348,6 +370,7 @@ function onKey(e) {
   }
   if (rec.value.state !== 'idle') return
   if (k === 'escape') {
+    clearMarks()
     linkFrom.value = null
     draft.value = []
     clearSelection()
@@ -359,6 +382,11 @@ function onKey(e) {
   else if (k === 'a') mode.value = 'add'
   else if (k === 'd') mode.value = 'draw'
   else if (k === 'c') mode.value = 'link'
+  else if (k === 'x') mode.value = 'erase'
+  else if ((k === 'delete' || k === 'backspace') && mode.value === 'erase' && markedCount.value) {
+    e.preventDefault()
+    deleteMarked()
+  }
   else if ((k === 'delete' || k === 'backspace') && selectedEdgeId.value) deleteEdge()
 }
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -404,8 +432,56 @@ function onMapClick(p) {
   else if (mode.value === 'link') linkFrom.value = null
 }
 
+/** Take deleted points/paths off the map right away, then refresh from the server in the background. */
+function dropLocally(nodeIds = [], edgeIds = []) {
+  const nodes = new Set(nodeIds)
+  const edges = new Set(edgeIds)
+  campus.edges = campus.edges.filter((e) => !edges.has(e.id) && !nodes.has(e.fromId) && !nodes.has(e.toId))
+  campus.nodes = campus.nodes.filter((n) => !nodes.has(n.id))
+  campus.load(true)
+}
+
+async function deleteMarked() {
+  if (!markedCount.value || busy.value) return
+  const nodeIds = [...markedNodes.value]
+  const nodeSet = new Set(nodeIds)
+  // Everything that will go: marked paths plus the paths attached to marked points (for undo).
+  const edgeSet = new Set(markedEdges.value)
+  const gone = campus.edges.filter((e) => edgeSet.has(e.id) || nodeSet.has(e.fromId) || nodeSet.has(e.toId))
+  const nodes = campus.nodes.filter((n) => nodeSet.has(n.id))
+  const entrances = nodes.filter((n) => n.buildingId).length
+  if (nodes.length) {
+    const ok = await confirmAction({
+      title: `Delete ${nodes.length} point(s) and ${gone.length} path(s)?`,
+      message: entrances ? `${entrances} of these points are building entrances. You can undo this right after with Undo.` : 'You can undo this right after with Undo.',
+    })
+    if (!ok) return
+  }
+  busy.value = true
+  try {
+    await admin.deletePath({ nodeIds, edgeIds: [...edgeSet] })
+    remember(`delete ${markedCount.value} item(s)`, async () => {
+      // Put the points back (they get new ids), then reconnect every removed path.
+      const newId = new Map()
+      for (const n of nodes) {
+        const back = await admin.create('nodes', { lat: n.lat, lng: n.lng, code: n.code || null, label: n.label || null, buildingId: n.buildingId || null })
+        newId.set(n.id, back.id)
+      }
+      for (const e of gone) await admin.create('edges', { fromId: newId.get(e.fromId) ?? e.fromId, toId: newId.get(e.toId) ?? e.toId })
+    })
+    toast(`Deleted ${nodes.length ? `${nodes.length} point(s) and ` : ''}${gone.length} path(s)`)
+    clearMarks()
+    dropLocally(nodeIds, [...edgeSet])
+  } catch (e) {
+    toast.error(e.message)
+  } finally {
+    busy.value = false
+  }
+}
+
 async function onNodeClick(n) {
   if (rec.value.state !== 'idle') return
+  if (mode.value === 'erase') return toggleMark(markedNodes, n.id)
   if (mode.value === 'draw') return addDraftPoint({ id: n.id, lat: n.lat, lng: n.lng })
   if (mode.value === 'link') {
     if (!linkFrom.value) linkFrom.value = n.id
@@ -468,10 +544,11 @@ async function deleteNode() {
   })
   if (!ok) return
   try {
-    await admin.remove('nodes', selectedId.value)
-    await campus.load(true)
+    const id = selectedId.value
+    await admin.remove('nodes', id)
     toast('Point deleted')
     clearSelection()
+    dropLocally([id])
   } catch (e) {
     toast.error(e.message)
   }
@@ -483,8 +560,8 @@ async function deleteEdge() {
   try {
     await admin.remove('edges', edge.id)
     remember('remove path', () => admin.create('edges', { fromId: edge.fromId, toId: edge.toId }))
-    await campus.load(true)
     selectedEdgeId.value = null
+    dropLocally([], [edge.id])
     toast('Path removed')
   } catch (e) {
     toast.error(e.message)
@@ -525,7 +602,7 @@ const busyTools = computed(() => rec.value.state !== 'idle')
       <!-- Map -->
       <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
         <div class="flex flex-wrap items-center gap-2 border-b border-line p-2">
-          <div class="grid flex-1 grid-cols-4 gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset sm:flex-none" role="radiogroup" aria-label="Editing mode">
+          <div class="grid flex-1 grid-cols-5 gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset sm:flex-none" role="radiogroup" aria-label="Editing mode">
             <button
               v-for="m in modes"
               :key="m.id"
@@ -636,6 +713,19 @@ const busyTools = computed(() => rec.value.state !== 'idle')
           </div>
         </section>
 
+        <!-- Delete mode -->
+        <section v-else-if="mode === 'erase'" class="rounded-xl border border-line bg-surface p-4 shadow-xs">
+          <p class="text-xs font-medium tracking-wide text-ink-muted uppercase">Delete several</p>
+          <p class="mt-1 font-medium text-ink">
+            {{ markedCount ? `${markedEdges.length} path(s), ${markedNodes.length} point(s) marked` : 'Nothing marked yet' }}
+          </p>
+          <p class="mt-1 text-sm text-ink-muted">Tap paths and points on the map to mark them. Deleting a point also removes the paths attached to it.</p>
+          <div class="mt-4 flex gap-2">
+            <UiButton variant="secondary" size="sm" :disabled="!markedCount" @click="clearMarks">Clear</UiButton>
+            <UiButton variant="danger" size="sm" icon="trash" :disabled="!markedCount" :loading="busy" @click="deleteMarked">Delete {{ markedCount || '' }}</UiButton>
+          </div>
+        </section>
+
         <!-- Point editor -->
         <form v-else-if="form" class="rounded-xl border border-line bg-surface shadow-xs" @submit.prevent="saveNode">
           <header class="flex items-center justify-between border-b border-line px-4 py-3">
@@ -693,7 +783,7 @@ const busyTools = computed(() => rec.value.state !== 'idle')
               <span>Click junctions to <b class="font-medium text-ink">name</b> them, set <b class="font-medium text-ink">Entrance of</b> on doors<template v-if="SHOW_QR_START_POINTS"> and a <b class="font-medium text-ink">QR code name</b> on gates</template>.</span>
             </li>
           </ol>
-          <p class="mt-4 hidden text-xs text-ink-muted lg:block">Shortcuts: V select · A point · D draw · C connect · Enter finish · Esc cancel · Ctrl+Z undo</p>
+          <p class="mt-4 hidden text-xs text-ink-muted lg:block">Shortcuts: V select · A point · D draw · C connect · X delete · Enter finish · Esc cancel · Ctrl+Z undo</p>
         </section>
 
         <!-- Quick stats -->
